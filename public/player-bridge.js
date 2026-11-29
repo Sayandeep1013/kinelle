@@ -266,7 +266,9 @@
     var px = Math.max(13, r.height * 0.052) * (st.size / 100);
     box.style.left = r.left + 'px';
     box.style.width = r.width + 'px';
-    box.style.top = r.top + (r.height * st.line) / 100 + 'px';
+    // Above the app's controls while they show (cfg.subLift, in this frame's px)
+    var bottom = Math.min(r.top + (r.height * st.line) / 100, window.innerHeight - (Number(cfg.subLift) || 0) - 8);
+    box.style.top = bottom + 'px';
     box.style.transform = 'translateY(-100%)';
     box.style.display = 'block';
     var key = text + '|' + px + '|' + st.color + '|' + st.bg;
@@ -861,6 +863,7 @@
     if (d.t === 'config') {
       for (var key in d.cfg) if (Object.prototype.hasOwnProperty.call(d.cfg, key)) cfg[key] = d.cfg[key];
       if ('hideNative' in d.cfg) setHideNative(!!d.cfg.hideNative && !!best());
+      if ('subLift' in d.cfg) subShown = '';
       // The app's quality choice, for the next time this player loads
       if ('quality' in d.cfg) {
         try {

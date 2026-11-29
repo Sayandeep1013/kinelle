@@ -52,6 +52,8 @@ export interface BridgeConfig {
   hideNative: boolean;
   /** Preferred picture height for the next load; 0 = automatic */
   quality: number;
+  /** Keep drawn subtitles this many px above the frame's bottom (the app's controls are there) */
+  subLift?: number;
 }
 
 export function usePlayerBridge(frameRef: RefObject<HTMLIFrameElement | null>, loadKey: string, handlers: BridgeHandlers, config: BridgeConfig): PlayerBridge {
@@ -90,6 +92,7 @@ export function usePlayerBridge(frameRef: RefObject<HTMLIFrameElement | null>, l
 
   // Frames load at different times, so the settings go out again now and then
   const { keys, quality } = config;
+  const subLift = config.subLift ?? 0;
   const pushConfigRef = useRef<() => void>(() => {});
   // Only once the film is there: before that, a player's own menus (a source
   // picker, a "click to play") are what gets it going
@@ -97,12 +100,12 @@ export function usePlayerBridge(frameRef: RefObject<HTMLIFrameElement | null>, l
   const hideNative = config.hideNative && !!fresh.video && fresh.video.duration > 120 && fresh.video.ready >= 1;
   useEffect(() => {
     if (!token) return;
-    const push = () => post({ t: 'config', cfg: { keys, hideNative, quality } });
+    const push = () => post({ t: 'config', cfg: { keys, hideNative, quality, subLift } });
     pushConfigRef.current = push;
     push();
     const id = setInterval(push, 2000);
     return () => clearInterval(id);
-  }, [token, keys, hideNative, quality, post, loadKey]);
+  }, [token, keys, hideNative, quality, subLift, post, loadKey]);
 
   useEffect(() => {
     if (!token) return;

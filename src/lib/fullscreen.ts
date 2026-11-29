@@ -6,19 +6,17 @@
  *  - browser: element full screen, and landscape on phones where allowed
  * Plus keeping the screen awake while a film plays.
  */
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { hasPlayerGuard } from './guard';
+import { Capacitor } from '@capacitor/core';
+import { NativeGuard as Native, hasPlayerGuard } from './guard';
 import { isDesktopApp } from './platform';
 
-interface WindowPlugin {
-  setFullscreen(o: { enabled: boolean; landscape: boolean }): Promise<{ enabled: boolean }>;
-  setKeepAwake(o: { enabled: boolean }): Promise<void>;
-  addListener(event: 'fullscreenRequest', fn: () => void): Promise<PluginListenerHandle>;
-}
-
-const Native = registerPlugin<WindowPlugin>('PlayerGuard');
 
 const native = () => Capacitor.isNativePlatform() && hasPlayerGuard();
+
+/** Whether this platform can do player full screen at all (iPhone Safari can't, for a page) */
+export function canFullscreen(): boolean {
+  return native() || isDesktopApp() || (typeof document !== 'undefined' && !!document.fullscreenEnabled);
+}
 
 /** Returns whether full screen is now on. */
 export async function setPlayerFullscreen(el: HTMLElement | null, on: boolean, landscape: boolean): Promise<boolean> {

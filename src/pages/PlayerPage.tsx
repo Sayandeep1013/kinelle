@@ -45,7 +45,7 @@ import { isTitleVideo } from '../lib/playerBridge';
 import { DEFAULT_PICTURE, qualityLabel, loadPrefs, savePrefs, stepSpeed, type PanelTab, type Picture, type PlayerPrefs, type SleepTimer } from '../lib/playerPrefs';
 import { pxFrame, pxIconButton } from '../lib/pixel';
 import { useLatest } from '../hooks/useLatest';
-import { onFullscreenRequest, setKeepAwake, setPlayerFullscreen, watchDesktopFullscreen } from '../lib/fullscreen';
+import { canFullscreen, onFullscreenRequest, setKeepAwake, setPlayerFullscreen, watchDesktopFullscreen } from '../lib/fullscreen';
 import { isDesktopApp } from '../lib/platform';
 
 const MOTIF = [
@@ -233,6 +233,8 @@ export default function PlayerPage() {
   const sleepRef = useLatest(sleep);
   const onEndedRef = useRef<() => void>(() => {});
   const onKeyRef = useRef<(key: string, shift: boolean) => void>(() => {});
+  // Subtitles drawn in the player rise above the controls while they show
+  const [subLift, setSubLift] = useState(0);
   // One page load of the player: a quality switch reloads the same address
   const frameKey = `${src}#${reloadSeq}`;
   const bridge = usePlayerBridge(
@@ -244,7 +246,7 @@ export default function PlayerPage() {
       onActivity: () => showControls(),
     },
     // TV remotes drive the player itself, so its own controls stay there
-    { keys: !tv, hideNative: !tv && !prefs.nativeControls, quality: prefs.quality },
+    { keys: !tv, hideNative: !tv && !prefs.nativeControls, quality: prefs.quality, subLift: subLift },
   );
   const { video, send } = bridge;
   const titleVideo = isTitleVideo(video) ? video : null;
@@ -280,18 +282,47 @@ export default function PlayerPage() {
   const [overBars, setOverBars] = useState(false);
   const keepVisible = !overlay || !titleVideo || titleVideo.paused || !!panel || drawerOpen || overBars || scout.mode === 'scanning' || scout.mode === 'asking';
   const barsShown = keepVisible || controlsVisible;
+  const wantLift = overlay && barsShown && !tv ? 140 : 0;
+  if (wantLift !== subLift) setSubLift(wantLift);
 
   // Settings the viewer chose go to each new video once it shows up
+  // What the viewer picked this session: a quality switch reloads the player,
+  // and speed (kept across episodes) and subtitles (same episode) come back
+  const session = useRef<{ rate: number | null; sub: { key: string; cmd: string; arg: unknown } | null }>({ rate: null, sub: null });
+  const sendCmd = useCallback((cmd: string, arg?: unknown) => {
+    if (cmd === 'rate') session.current.rate = Number(arg);
+    if (cmd === 'track' || cmd === 'addTrack') session.current.sub = { key: loadKey, cmd, arg };
+    send(cmd, arg);
+  }, [send, loadKey]);
+
   const appliedFor = useRef('');
   useEffect(() => {
     if (!titleVideo || appliedFor.current === frameKey) return;
     appliedFor.current = frameKey;
-    if (prefs.speed !== 1) send('rate', prefs.speed);
+    const rate = session.current.rate ?? prefs.speed;
+    if (rate !== 1) send('rate', rate);
+    const sub = session.current.sub;
+    if (sub && sub.key === loadKey) send(sub.cmd, sub.arg);
     send('subStyle', prefs.subtitle);
     if (subDelay) send('subDelay', subDelay);
     if (picture !== DEFAULT_PICTURE) send('picture', picture);
     if ((resumeAt ?? 0) > 5 && titleVideo.time < 5) send('seek', resumeAt);
-  }, [titleVideo, frameKey, prefs, subDelay, picture, resumeAt, send]);
+  }, [titleVideo, frameKey, prefs, subDelay, picture, resumeAt, send, loadKey]);
+
+  // Some players load paused (Videasy's TV episodes on Windows): once the
+  // scan has settled on a server, nudge play a couple of times
+  const nudged = useRef({ key: '', tries: 0 });
+  const stillAtStart = !!titleVideo && titleVideo.paused && titleVideo.time < 1;
+  useEffect(() => {
+    if (!stillAtStart || scout.mode !== 'found') return;
+    if (nudged.current.key !== frameKey) nudged.current = { key: frameKey, tries: 0 };
+    if (nudged.current.tries >= 2) return;
+    const id = setTimeout(() => {
+      nudged.current.tries += 1;
+      send('play');
+    }, 2500);
+    return () => clearTimeout(id);
+  }, [stillAtStart, scout.mode, frameKey, send]);
 
   // Progress for Continue Watching, from any server
   const lastSave = useRef(0);
@@ -346,9 +377,9 @@ export default function PlayerPage() {
     if (tracks.length === 0) return flash('No subtitle tracks');
     const at = tracks.findIndex((t) => t.i === video.sub);
     const next = at + 1 < tracks.length ? tracks[at + 1] : null;
-    send('track', next ? next.i : -1);
+    sendCmd('track', next ? next.i : -1);
     flash(next ? `Subtitles: ${next.label || next.lang || `Track ${next.i + 1}`}` : 'Subtitles off');
-  }, [video, send, flash]);
+  }, [video, sendCmd, flash]);
 
   const changeDelay = useCallback((d: number) => {
     setSubDelay(d);
@@ -398,12 +429,12 @@ export default function PlayerPage() {
       case '[':
       case ']': {
         const r = stepSpeed(video.rate, key === ']' ? 1 : -1);
-        send('rate', r);
+        sendCmd('rate', r);
         flash(`${r}x`);
         break;
       }
       case '=':
-        send('rate', 1);
+        sendCmd('rate', 1);
         flash('1x');
         break;
       case 'v':
@@ -578,6 +609,7 @@ export default function PlayerPage() {
   // Quality: the player reloads at the chosen height and carries on from here.
   // A short wait first, so the bridge has stored the choice before the reload.
   const changeQuality = useCallback((h: number) => {
+    if (h === prefs.quality) return setPanel(null);
     setPrefs({ ...prefs, quality: h });
     send('quality', h);
     setPanel(null);
@@ -694,7 +726,7 @@ export default function PlayerPage() {
               <TuneIcon />
             </IconButton>
           </Tooltip>
-          {!tv && (
+          {!tv && canFullscreen() && (
             <Tooltip title={fullscreen ? 'Exit full screen' : 'Full screen'}>
               <IconButton aria-label={fullscreen ? 'Exit full screen' : 'Full screen'} onClick={toggleFullscreen} sx={barBtn}>
                 {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
@@ -797,7 +829,7 @@ export default function PlayerPage() {
             <ControlDock
               video={titleVideo}
               skip={prefs.skip}
-              send={send}
+              send={sendCmd}
               onPanel={(tab, anchor) => setPanel({ tab, anchor })}
               onPrevEpisode={type === 'tv' && hasPrev ? handlePrevEpisode : undefined}
               onNextEpisode={type === 'tv' && hasNext ? handleNextEpisode : undefined}
@@ -831,7 +863,7 @@ export default function PlayerPage() {
         onTab={(tab) => setPanel((p) => (p ? { ...p, tab } : p))}
         onClose={() => setPanel(null)}
         video={titleVideo}
-        send={send}
+        send={sendCmd}
         prefs={prefs}
         onPrefs={(p) => {
           setPrefs(p);

@@ -4,7 +4,7 @@
  * plus the ad-blocking switch. The web version has no such view into the
  * player, so everything here returns null / false there.
  */
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 export interface GuardStatus {
   mediaRequests: number;
@@ -15,13 +15,19 @@ export interface GuardStatus {
   blockAds: boolean;
 }
 
-interface PlayerGuardPlugin {
+/** The Android app's PlayerGuard plugin (PlayerGuardPlugin.java); registered once, here */
+export interface PlayerGuardPlugin {
   status(): Promise<GuardStatus>;
   reset(): Promise<void>;
   setBlockAds(options: { enabled: boolean }): Promise<{ blockAds: boolean }>;
+  /** The in-frame player bridge: on or not, and its token */
+  bridge(): Promise<{ available: boolean; token: string }>;
+  setFullscreen(o: { enabled: boolean; landscape: boolean }): Promise<{ enabled: boolean }>;
+  setKeepAwake(o: { enabled: boolean }): Promise<void>;
+  addListener(event: 'fullscreenRequest', fn: () => void): Promise<PluginListenerHandle>;
 }
 
-const NativeGuard = registerPlugin<PlayerGuardPlugin>('PlayerGuard');
+export const NativeGuard = registerPlugin<PlayerGuardPlugin>('PlayerGuard');
 
 /** True where the app can see the player's requests (the Android app). */
 export const hasPlayerGuard = (): boolean => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('PlayerGuard');

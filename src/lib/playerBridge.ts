@@ -4,8 +4,8 @@
  * can see and drive the player's <video>; in a plain browser it doesn't exist
  * and every control that needs it stays hidden.
  */
-import { Capacitor, registerPlugin } from '@capacitor/core';
-import { hasPlayerGuard } from './guard';
+import { Capacitor } from '@capacitor/core';
+import { NativeGuard, hasPlayerGuard } from './guard';
 
 export const BRIDGE_NS = 'kinelle-bridge';
 
@@ -72,11 +72,6 @@ export type BridgeMessage =
   | { t: 'activity'; fid: string; press: boolean }
   | { t: 'result'; fid: string; id: string; cmd: string; out: string };
 
-interface BridgePlugin {
-  bridge(): Promise<{ available: boolean; token: string }>;
-}
-
-const NativeGuard = registerPlugin<BridgePlugin>('PlayerGuard');
 
 declare global {
   interface Window {
