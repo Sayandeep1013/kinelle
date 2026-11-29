@@ -116,7 +116,7 @@ export default function PosterCard({ title, image, caption, tag, progress, onOpe
             {title}
           </Typography>
           {caption && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.25, minHeight: 20, fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-secondary)', letterSpacing: '0.04em', textTransform: 'uppercase', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.25, minHeight: 20, fontSize: '0.78rem', color: 'var(--text-secondary)', letterSpacing: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}>
               {caption}
             </Box>
           )}

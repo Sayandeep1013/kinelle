@@ -26,8 +26,8 @@ const GRID = {
 function Section({ heading, count, children }: { heading: string; count: number; children: ReactNode }) {
   return (
     <Box component="section" aria-label={heading} sx={{ mb: { xs: 4, sm: 5 } }}>
-      <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-        <Box component="span" aria-hidden sx={{ width: 9, height: 9, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+      <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, textTransform: 'none', letterSpacing: '-0.01em' }}>
+        <Box component="span" aria-hidden sx={{ width: 4, height: 18, borderRadius: 2, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
         {heading}
         <Typography component="span" variant="caption" sx={{ ml: 0.5 }}>{count}</Typography>
       </Typography>
@@ -77,7 +77,7 @@ export default function ContinueWatchingPage() {
   return (
     <Box sx={{ maxWidth: 1600, mx: 'auto', px: { xs: 2, sm: 3 }, pt: { xs: 2.5, sm: 3.5 } }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 3 }}>
-        <Typography variant="h4" component="h1" className="px-cursor" sx={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <Typography variant="h4" component="h1" className="px-cursor" sx={{ textTransform: 'none', letterSpacing: '-0.01em' }}>
           Watching
         </Typography>
         {(continuing.length > 0 || recent.length > 0) && (

@@ -377,3 +377,47 @@
 @media (prefers-reduced-motion: reduce) {
   .px-cursor::after, .px-tune > span { animation: none; }
 }
+
+/* ---------- Modern look (this branch) ----------
+   The pixel-era pieces above stay for shared markup; these rules soften them. */
+
+.vhs-scanlines,
+.stained-glass {
+  display: none;
+}
+
+.px-cursor::after {
+  display: none;
+}
+
+.px-dither {
+  background-image: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.06), transparent 70%);
+}
+
+.px-tune > span {
+  width: 4px;
+  border-radius: 2px;
+  animation-timing-function: ease-in-out;
+}
+
+.result-card::after {
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.7), inset 0 0 18px var(--accent-glow);
+}
+
+.poster-title {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(5, 5, 8, 0.4), rgba(5, 5, 8, 0.85));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.splash-wordmark {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+.splash-track {
+  border-bottom: 2px solid var(--accent-dim);
+  border-radius: 2px;
+}

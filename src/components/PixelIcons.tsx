@@ -1,63 +1,19 @@
-import PixelArt from './PixelArt';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import VideoLibraryRoundedIcon from '@mui/icons-material/VideoLibraryRounded';
+import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
+import PlayCircleFilledRoundedIcon from '@mui/icons-material/PlayCircleFilledRounded';
 
-/** Hand-drawn 11×11 pixel icons for the nav and player, in currentColor. */
+/** Nav and brand icons (rounded Material icons in this look), in currentColor. */
 const ICONS = {
-  search: [
-    '..#####....',
-    '.##...##...',
-    '##.....##..',
-    '#.......#..',
-    '#.......#..',
-    '##.....##..',
-    '.##...##...',
-    '..######...',
-    '.......##..',
-    '........##.',
-    '.........##',
-  ],
-  watching: [
-    '###########',
-    '#.........#',
-    '#...#.....#',
-    '#...##....#',
-    '#...###...#',
-    '#...####..#',
-    '#...###...#',
-    '#...##....#',
-    '#...#.....#',
-    '###########',
-    '..#######..',
-  ],
-  settings: [
-    '....###....',
-    '.##.###.##.',
-    '.#########.',
-    '..##...##..',
-    '###.....###',
-    '###.....###',
-    '###.....###',
-    '..##...##..',
-    '.#########.',
-    '.##.###.##.',
-    '....###....',
-  ],
-  mark: [
-    '.....#.....',
-    '....###....',
-    '.....#.....',
-    '..##...##..',
-    '.##.....##.',
-    '##..#....##',
-    '##..##...##',
-    '##..#....##',
-    '.##.....##.',
-    '..##...##..',
-    '....###....',
-  ],
+  search: SearchRoundedIcon,
+  watching: VideoLibraryRoundedIcon,
+  settings: SettingsRoundedIcon,
+  mark: PlayCircleFilledRoundedIcon,
 } as const;
 
 export type PixelIconName = keyof typeof ICONS;
 
 export default function PixelIcon({ name, size = 22, color = 'currentColor', title }: { name: PixelIconName; size?: number; color?: string; title?: string }) {
-  return <PixelArt rows={ICONS[name]} palette={{ '#': color }} size={size} title={title} />;
+  const Icon = ICONS[name];
+  return <Icon titleAccess={title} aria-hidden={title ? undefined : true} sx={{ fontSize: size, color, display: 'block' }} />;
 }

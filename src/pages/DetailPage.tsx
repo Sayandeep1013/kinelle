@@ -232,8 +232,8 @@ export default function DetailPage() {
 
         {mediaType === 'tv' && seasonMap && seasonNumbers.length > 0 && (
           <Box component="section" aria-label="Episodes" sx={{ mt: { xs: 4, sm: 5 } }}>
-            <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              <Box component="span" aria-hidden sx={{ width: 9, height: 9, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+            <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, textTransform: 'none', letterSpacing: '-0.01em' }}>
+              <Box component="span" aria-hidden sx={{ width: 4, height: 18, borderRadius: 2, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
               Episodes
             </Typography>
             <Box role="tablist" aria-label="Seasons" sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 1.5, px: '3px', pt: '3px', mb: 1 }}>
@@ -289,8 +289,8 @@ export default function DetailPage() {
 
         {details && details.cast.length > 0 && (
           <Box component="section" aria-label="Cast" sx={{ mt: { xs: 4, sm: 5 } }}>
-            <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              <Box component="span" aria-hidden sx={{ width: 9, height: 9, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+            <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, textTransform: 'none', letterSpacing: '-0.01em' }}>
+              <Box component="span" aria-hidden sx={{ width: 4, height: 18, borderRadius: 2, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
               Cast
             </Typography>
             <Box component="ul" className="px-rail" sx={{ gridAutoColumns: '104px', listStyle: 'none' }}>

@@ -1,40 +1,37 @@
 /**
- * Pixel-frame helpers. A frame is four hard box-shadows, one per side, which
- * leaves the corners notched like a sprite's (the NES.css trick). It sits
- * outside the box, so give framed things `PX` of room.
+ * Surface helpers. The names come from the pixel look this branch replaced;
+ * here a "frame" is a soft 1px ring, and corners come from `--r` (theme.ts),
+ * so components stay the same across both looks.
  */
 
-/**
- * Corners: framed things use `borderRadius: 'var(--r)'` (0 here, set in
- * theme.ts), so a theme with rounded corners only changes the token.
- */
-
-/** One "pixel" of the frame, in CSS px */
+/** Small spacing unit around framed things */
 export const PX = 3;
 
-/** box-shadow value for a notched frame of `color`, `width` px thick */
+/** box-shadow value for a thin ring of `color` (the width is kept for API compatibility) */
 export function pxFrame(color = 'var(--line)', width: number = PX): string {
-  return `0 -${width}px 0 0 ${color}, 0 ${width}px 0 0 ${color}, -${width}px 0 0 0 ${color}, ${width}px 0 0 0 ${color}`;
+  return `0 0 0 ${width >= 3 ? 1 : 1}px ${color}`;
 }
 
-/** A dark glass panel in a pixel frame */
+/** A dark glass panel with a soft edge */
 export const pxPanel = {
   bgcolor: 'var(--panel)',
-  borderRadius: 'var(--r)',
-  backdropFilter: 'blur(14px)',
-  WebkitBackdropFilter: 'blur(14px)',
-  boxShadow: pxFrame('var(--line)'),
+  borderRadius: 'var(--r-lg)',
+  backdropFilter: 'blur(18px) saturate(1.2)',
+  WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
+  boxShadow: `${pxFrame('var(--line)')}, 0 12px 32px rgba(0,0,0,0.35)`,
   m: `${PX}px`,
 } as const;
 
-/** Square glass button used over video and in bars */
+/** Round glass button used over video and in bars */
 export const pxIconButton = {
-  bgcolor: 'rgba(8, 7, 10, 0.72)',
-  borderRadius: 'var(--r)',
+  bgcolor: 'rgba(20, 20, 26, 0.55)',
+  borderRadius: '999px',
   color: 'var(--halo-white)',
-  boxShadow: pxFrame('var(--line)', 2),
+  backdropFilter: 'blur(12px)',
+  WebkitBackdropFilter: 'blur(12px)',
+  boxShadow: pxFrame('rgba(255,255,255,0.10)'),
   m: '2px',
-  '&:hover': { bgcolor: 'rgba(var(--accent-rgb), 0.22)', boxShadow: pxFrame('var(--accent)', 2) },
-  '&.Mui-focusVisible, &:focus-visible': { outline: `${PX}px solid var(--accent)`, outlineOffset: '2px' },
+  '&:hover': { bgcolor: 'rgba(var(--accent-rgb), 0.22)', boxShadow: pxFrame('rgba(var(--accent-rgb), 0.6)') },
+  '&.Mui-focusVisible, &:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
   '&.Mui-disabled': { opacity: 0.35, color: 'var(--halo-white)' },
 } as const;

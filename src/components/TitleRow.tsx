@@ -20,8 +20,8 @@ export function Rail({ heading, action, children, cardWidth = { xs: 128, sm: 150
   return (
     <Box component="section" aria-label={heading} sx={{ mb: { xs: 3, sm: 4 } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 1.25 }}>
-        <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: { xs: '1rem', sm: '1.1rem' } }}>
-          <Box component="span" aria-hidden sx={{ width: 9, height: 9, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+        <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, textTransform: 'none', letterSpacing: '-0.01em', fontSize: { xs: '1rem', sm: '1.1rem' } }}>
+          <Box component="span" aria-hidden sx={{ width: 4, height: 18, borderRadius: 2, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
           {heading}
         </Typography>
         {action}

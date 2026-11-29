@@ -133,7 +133,7 @@ export default function ControlDock({ video, skip, send, onPanel, onPrevEpisode,
               height: { xs: 50, sm: 54 },
               bgcolor: 'var(--button-from)',
               color: 'var(--on-accent)',
-              borderRadius: 'var(--r)', boxShadow: `${pxFrame('var(--accent-deep)')}, inset 0 -3px 0 0 rgba(0,0,0,0.3)`,
+              borderRadius: '999px', boxShadow: `${pxFrame('var(--accent-deep)')}, inset 0 -3px 0 0 rgba(0,0,0,0.3)`,
               m: '3px',
               '&:hover': { bgcolor: 'var(--accent)', borderRadius: 'var(--r)', boxShadow: pxFrame('var(--accent-deep)') },
             }}
