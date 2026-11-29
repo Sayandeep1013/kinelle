@@ -1,6 +1,6 @@
 mod guard;
 
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 /// WebView2 reports only full-page navigations to the navigation hook.
@@ -36,6 +36,18 @@ pub fn run() {
                         eprintln!("[guard] blocked navigation to {}://{}", url.scheme(), url.host_str().unwrap_or(""));
                     }
                     ok
+                })
+                // macOS and Linux report frame navigations to the hook above too,
+                // so it can't refuse web hosts there; a page that takes over the
+                // whole window (a player's ad redirect) is sent back to the app.
+                // Page loads are reported for the main frame only.
+                .on_page_load(|window, payload| {
+                    if payload.event() == PageLoadEvent::Started && guard::replaces_app(payload.url()) {
+                        eprintln!("[guard] a player replaced the app with {}; going back", payload.url().host_str().unwrap_or(""));
+                        if let Ok(home) = guard::app_home().parse() {
+                            let _ = window.navigate(home);
+                        }
+                    }
                 })
                 // Ad popups: window.open and target=_blank from players go nowhere
                 .on_new_window(|url, _| {

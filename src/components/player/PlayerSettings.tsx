@@ -230,6 +230,7 @@ export default function PlayerSettings(props: PlayerSettingsProps) {
             <Section title="Track">
               <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
                 <Opt on={video.sub === -1} onClick={() => send('track', -1)}>Off</Opt>
+                <Opt on={video.sub === -3} onClick={() => send('track', -3)}>Player's own</Opt>
                 {video.sub === -2 && <Opt on onClick={() => undefined}>{video.subLabel || 'Loaded file'}</Opt>}
                 {[...video.tracks].sort((a, b) => (a.label || a.lang).localeCompare(b.label || b.lang)).map((t) => (
                   <Opt key={t.i} on={video.sub === t.i} onClick={() => send('track', t.i)}>

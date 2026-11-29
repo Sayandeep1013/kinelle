@@ -52,6 +52,28 @@ export async function setPlayerFullscreen(el: HTMLElement | null, on: boolean, l
   }
 }
 
+/**
+ * Desktop app: full screen can also end outside the app (macOS green button,
+ * a window-manager key). Calls back with the window's real state on resize.
+ */
+export function watchDesktopFullscreen(fn: (on: boolean) => void): () => void {
+  if (!isDesktopApp()) return () => {};
+  let stop: (() => void) | null = null;
+  let gone = false;
+  import('@tauri-apps/api/window')
+    .then(async ({ getCurrentWindow }) => {
+      const w = getCurrentWindow();
+      const un = await w.onResized(async () => fn(await w.isFullscreen()));
+      if (gone) un();
+      else stop = un;
+    })
+    .catch(() => {});
+  return () => {
+    gone = true;
+    stop?.();
+  };
+}
+
 /** A player's own full-screen button was pressed (Android app). */
 export function onFullscreenRequest(fn: () => void): () => void {
   if (!native()) return () => {};

@@ -4,17 +4,36 @@
 
 use url::Url;
 
-/// Hosts the bundled app is served from (Windows, macOS/Linux, and `tauri dev`).
+/// Hosts the bundled app is served from (Windows, macOS/Linux).
 const APP_ORIGINS: &[(&str, &str)] = &[
     ("http", "tauri.localhost"),
     ("https", "tauri.localhost"),
     ("tauri", "localhost"),
-    ("http", "localhost"),
 ];
 
 pub fn is_app(url: &Url) -> bool {
     let host = url.host_str().unwrap_or("");
+    // `tauri dev` serves from the Vite dev server; a release build has no
+    // reason to show any other local page
+    if cfg!(debug_assertions) && url.scheme() == "http" && host == "localhost" {
+        return true;
+    }
     APP_ORIGINS.iter().any(|(scheme, h)| url.scheme() == *scheme && host == *h)
+}
+
+/// The app's start page, to go back to if a player replaced it.
+pub fn app_home() -> &'static str {
+    if cfg!(windows) {
+        "http://tauri.localhost/"
+    } else {
+        "tauri://localhost/"
+    }
+}
+
+/// Whether a page now loading as the WHOLE window is a player taking it over
+/// (an ad redirect let through by a frame-level navigation check).
+pub fn replaces_app(url: &Url) -> bool {
+    !is_app(url) && matches!(url.scheme(), "http" | "https")
 }
 
 /// Whether a navigation may go ahead.
@@ -61,6 +80,15 @@ mod tests {
     fn frames_load_where_the_webview_cannot_tell_them_apart() {
         assert!(allow_navigation(&u("https://videasy.xyz/embed/movie/1"), false));
         assert!(allow_navigation(&u("about:blank"), true));
+    }
+
+    #[test]
+    fn a_player_taking_over_the_window_is_noticed() {
+        assert!(replaces_app(&u("https://ads.example.com/landing")));
+        assert!(!replaces_app(&u("tauri://localhost/watch/movie/1")));
+        assert!(!replaces_app(&u("http://tauri.localhost/")));
+        assert!(!replaces_app(&u("about:blank")));
+        assert!(app_home().parse::<Url>().is_ok());
     }
 
     #[test]

@@ -162,6 +162,9 @@
   // work the same on every server.
 
   var sub = null; // { kind: 'track', index, cues } | { kind: 'file', cues: [[s, e, text]], label }
+  // The viewer chose "Off": the player's own captions go too (its controls,
+  // where it could be switched off, are hidden)
+  var captionsOff = false;
   var subBox = null;
   var subShown = '';
 
@@ -370,7 +373,8 @@
         var c = kids[i];
         if (c === node || c === subBox || c.contains(v) || /^(STYLE|SCRIPT|LINK|META|TEMPLATE)$/.test(c.tagName)) continue;
         // The player's own subtitle layer stays, unless the bridge draws subtitles
-        if (!sub && isCaptionLayer(c)) continue;
+        // or the viewer turned subtitles off
+        if (!sub && !captionsOff && isCaptionLayer(c)) continue;
         if (c.getAttribute('data-kinelle-hidden') !== null) continue;
         var r = c.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;
@@ -624,7 +628,7 @@
       height: v.videoHeight,
       tracks: tracksOf(v),
       // -1 none, -2 a loaded file, else the track index
-      sub: !sub ? -1 : sub.kind === 'file' ? -2 : sub.index,
+      sub: !sub ? (captionsOff ? -1 : -3) : sub.kind === 'file' ? -2 : sub.index,
       subLabel: sub && sub.kind === 'file' ? sub.label : '',
       boost: canBoost(v),
       loop: loop,
@@ -783,8 +787,11 @@
         v.muted = !!arg;
         break;
       case 'track':
+        // -1 off (the player's own too), -3 back to the player's own captions
+        captionsOff = arg === -1;
         if (typeof arg !== 'number' || arg < 0 || !v.textTracks[arg]) {
           sub = null;
+          if (!captionsOff) showOverlays();
         } else {
           sub = { kind: 'track', index: arg, cues: [] };
           try {
@@ -793,11 +800,12 @@
             /* read-only */
           }
         }
-        hidePlayerCaptions(!!sub);
+        hidePlayerCaptions(!!sub || captionsOff);
         subShown = '';
         renderSubs();
         break;
       case 'addTrack':
+        captionsOff = false;
         sub = { kind: 'file', cues: (arg.cues || []).slice().sort(function (x, y) { return x[0] - y[0]; }), label: arg.label || 'Loaded file' };
         hidePlayerCaptions(true);
         subShown = '';
@@ -877,7 +885,7 @@
 
   // ---------- keys and activity, for the app's controls ----------
 
-  var KEYS = /^( |k|j|l|m|f|n|p|v|e|g|h|\[|\]|=|ArrowLeft|ArrowRight|ArrowUp|ArrowDown|MediaPlayPause|MediaTrackNext|MediaTrackPrevious|MediaFastForward|MediaRewind)$/;
+  var KEYS = /^( |k|j|l|m|f|n|p|v|e|g|h|Escape|\[|\]|=|ArrowLeft|ArrowRight|ArrowUp|ArrowDown|MediaPlayPause|MediaTrackNext|MediaTrackPrevious|MediaFastForward|MediaRewind)$/;
 
   window.addEventListener(
     'keydown',

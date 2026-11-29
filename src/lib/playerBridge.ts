@@ -34,7 +34,7 @@ export interface BridgeVideo {
   width: number;
   height: number;
   tracks: BridgeTrack[];
-  /** Subtitles the bridge is drawing: -1 none, -2 a loaded file, else a track index */
+  /** Subtitles: -3 the player's own (default), -1 off, -2 a loaded file, else a track the bridge draws */
   sub: number;
   /** Name of the loaded file, when sub is -2 */
   subLabel: string;

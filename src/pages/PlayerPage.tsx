@@ -45,7 +45,7 @@ import { isTitleVideo } from '../lib/playerBridge';
 import { DEFAULT_PICTURE, qualityLabel, loadPrefs, savePrefs, stepSpeed, type PanelTab, type Picture, type PlayerPrefs, type SleepTimer } from '../lib/playerPrefs';
 import { pxFrame, pxIconButton } from '../lib/pixel';
 import { useLatest } from '../hooks/useLatest';
-import { onFullscreenRequest, setKeepAwake, setPlayerFullscreen } from '../lib/fullscreen';
+import { onFullscreenRequest, setKeepAwake, setPlayerFullscreen, watchDesktopFullscreen } from '../lib/fullscreen';
 import { isDesktopApp } from '../lib/platform';
 
 const MOTIF = [
@@ -208,6 +208,9 @@ export default function PlayerPage() {
     };
   }, [tv, root, toggleFullscreen, fullscreenRef]);
 
+  // Desktop app: the button follows the window, however full screen ended
+  useEffect(() => watchDesktopFullscreen(setFullscreen), []);
+
   // Leaving the player always gives the window back
   useEffect(() => () => {
     if (Capacitor.isNativePlatform() || isDesktopApp()) setPlayerFullscreen(null, false, false);
@@ -357,6 +360,7 @@ export default function PlayerPage() {
   onKeyRef.current = (key: string, shift: boolean) => {
     showControls();
     if (key === 'f') return void toggleFullscreen();
+    if (key === 'Escape') return void (fullscreenRef.current && toggleFullscreen());
     if (key === 'n' || key === 'MediaTrackNext') return hasNext ? handleNextEpisode() : undefined;
     if (key === 'p' || key === 'MediaTrackPrevious') return hasPrev ? handlePrevEpisode() : undefined;
     if (!video) return;
@@ -430,16 +434,18 @@ export default function PlayerPage() {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (!/^( |k|j|l|m|f|n|p|v|e|g|h|\[|\]|=|ArrowLeft|ArrowRight|ArrowUp|ArrowDown|MediaPlayPause|MediaTrackNext|MediaTrackPrevious)$/.test(key)) return;
+      if (!/^( |k|j|l|m|f|n|p|v|e|g|h|\[|\]|=|Escape|ArrowLeft|ArrowRight|ArrowUp|ArrowDown|MediaPlayPause|MediaTrackNext|MediaTrackPrevious)$/.test(key)) return;
+      // Esc only matters in full screen (and the browser handles its own)
+      if (key === 'Escape' && (!fullscreenRef.current || !(Capacitor.isNativePlatform() || isDesktopApp()))) return;
       // Space on a focused button presses it; leave that alone
       if (key === ' ' && t && t.tagName === 'BUTTON') return;
-      if (!hasVideoRef.current && !['f', 'n', 'p'].includes(key)) return;
+      if (!hasVideoRef.current && !['f', 'n', 'p', 'Escape'].includes(key)) return;
       e.preventDefault();
       onKeyRef.current(key, e.shiftKey);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tv, hasVideoRef]);
+  }, [tv, hasVideoRef, fullscreenRef]);
 
   // ---------- players' own progress messages ----------
 

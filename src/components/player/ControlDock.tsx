@@ -44,6 +44,7 @@ export default function ControlDock({ video, skip, send, onPanel, onPrevEpisode,
   const duration = video.duration || 0;
   const time = drag ?? video.time;
   const live = duration === 0;
+  // Lit unless the viewer turned subtitles off (the player's own count as on)
   const showingTrack = video.sub !== -1;
   const BackIcon = skip === 10 ? Replay10Icon : ReplayIcon;
   const FwdIcon = skip === 10 ? Forward10Icon : ReplayIcon;
