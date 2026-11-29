@@ -110,7 +110,9 @@ const theme = createTheme({
           '--accent-glow': 'rgba(255, 30, 60, 0.4)',
           '--accent-dim': 'rgba(255, 30, 60, 0.14)',
         },
-        html: { backgroundColor: PALETTE.voidBlack },
+        // scrollbar-color is inherited: pages, panels and drawers all get it
+        // (Windows draws grey bars otherwise)
+        html: { backgroundColor: PALETTE.voidBlack, scrollbarColor: 'rgba(255,255,255,0.2) transparent', scrollbarWidth: 'thin' },
         'html, body, #root': { minHeight: '100vh', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' },
         body: {
           overflowX: 'hidden',
