@@ -17,6 +17,11 @@ on:
         type: boolean
         required: false
         default: false
+      signed_release:
+        description: 'Release APK (com.kinelle.app) signed with the permanent key from the ANDROID_* secrets; no GitHub Release is published'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -61,14 +66,48 @@ jobs:
           java-version: 21
           cache: gradle
       - run: npm ci
-      - run: npm run android:build
+      - name: Web build and Capacitor sync
+        env:
+          SIGNED: ${{ github.event.inputs.signed_release }}
+        run: |
+          # A signed release checks this repository's releases for updates;
+          # other builds keep .env.production
+          if [ "$SIGNED" = "true" ]; then export VITE_GITHUB_REPO="$GITHUB_REPOSITORY"; fi
+          npm run android:build
       - name: Unit tests and debug APK
+        if: github.event.inputs.signed_release != 'true'
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v5
+        if: github.event.inputs.signed_release != 'true'
         with:
           name: ${{ github.event.inputs.dev_server && 'kinelle-dev-server-apk' || (github.event.inputs.side_by_side == 'true' && 'kinelle-side-by-side-apk' || 'kinelle-debug-apk') }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      # Signed release APK (permanent key, see docs/RELEASING.md)
+      - name: Signing key
+        if: github.event.inputs.signed_release == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "Add the ANDROID_* signing secrets first (docs/RELEASING.md)" >&2; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+      - name: Unit tests and signed release APK
+        if: github.event.inputs.signed_release == 'true'
+        working-directory: android
+        env:
+          KINELLE_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          KINELLE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KINELLE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KINELLE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew testDebugUnitTest assembleRelease
+      - name: Remove the signing key
+        if: always() && github.event.inputs.signed_release == 'true'
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+      - uses: actions/upload-artifact@v5
+        if: github.event.inputs.signed_release == 'true'
+        with:
+          name: kinelle-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
 
   desktop:
     # Tauri app on all three systems: guard tests, a build, and (Linux) a launch check
