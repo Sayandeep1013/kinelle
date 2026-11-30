@@ -1,6 +1,6 @@
-# Kinelle UI: Liquid Glass (modern branch)
+# Kinelle UI: Liquid Glass
 
-This is the look of the `modern` branch of the fork (Sayandeep1013/kinelle). The upstream app (Raito03/kinelle) and the `ux-overhaul` PR branch keep the pixel look. Logic (servers, player bridge, progress, guards) is shared; everything visual on this branch is its own.
+This is the look of this repository (Sayandeep1013/kinelle, `main`). The original app ([Raito03/kinelle](https://github.com/Raito03/kinelle)) and the `ux-overhaul` branch (PR #1 to it) keep the pixel look. Logic (servers, player bridge, progress, guards) is shared with the original; everything visual here is this edition's own.
 
 ## Direction
 

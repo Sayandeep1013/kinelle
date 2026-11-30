@@ -13,6 +13,7 @@ import { clearWatchHistory } from '../lib/storage';
 import { clearRecent } from '../lib/library';
 import { EMBED_SERVERS } from '../lib/peachify';
 import { Trash } from '../components/icons';
+import BrandMark from '../components/BrandMark';
 import { applyGlassTier, loadGlassSetting, resolveGlassTier, saveGlassSetting, type GlassSetting } from '../lib/glass';
 import ProfileSection from '../components/ProfileSection';
 import UpdateCheckRow from '../components/UpdateCheckRow';
@@ -215,10 +216,23 @@ export default function SettingsPage() {
             />
           </SettingsSection>
 
-          <SettingsSection id="about" glyph="about" title="About" description="Where everything comes from, and updates.">
+          <SettingsSection id="about" glyph="about" title="About" description="Who made it, where everything comes from, and updates.">
+            {/* Who made this edition, and the original it builds on */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75, py: 2, boxShadow: 'inset 0 -0.5px 0 0 rgba(255,255,255,0.1)' }}>
+              <BrandMark size={52} />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', letterSpacing: '-0.02em' }}>Kinelle · Liquid Glass edition</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  By Sayandeep1013 · <Box component="span" sx={{ color: 'var(--halo-white)', userSelect: 'all', overflowWrap: 'anywhere' }}>github.com/Sayandeep1013/kinelle</Box>
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Based on Kinelle by Raito03 · <Box component="span" sx={{ color: 'var(--halo-white)', userSelect: 'all', overflowWrap: 'anywhere' }}>github.com/Raito03/kinelle</Box>
+                </Typography>
+              </Box>
+            </Box>
             <Box sx={{ py: 1.75 }}>
               <Typography variant="body2" color="text.secondary" sx={aboutText}>
-                Kinelle is a free streaming platform. All content is provided by third-party
+                Kinelle is a free streaming app. All content is provided by third-party
                 embed services. If one server doesn't work, try switching servers in the player.
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={aboutText}>

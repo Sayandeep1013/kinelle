@@ -1,33 +1,63 @@
 # Kinelle
 
-A streaming app built with React, TypeScript and Capacitor. It searches for movies and TV shows and plays them in third-party embed players, in the browser, on Android phones and on Android TV.
+**Movies and TV, beautifully.** Kinelle searches any film or show and plays it from free embed servers, with its own player controls on Android and desktop. This edition is a full **Liquid Glass** redesign: Apple-style glass that bends the page behind it, Phosphor icons and smooth transitions on every screen.
 
-**Download:** [raito03.github.io/kinelle](https://raito03.github.io/kinelle/) for Android, Android TV, Windows, macOS and Linux (or the [Releases](https://github.com/Raito03/kinelle/releases) page).
+**Download:** [the latest release](https://github.com/Sayandeep1013/kinelle/releases/latest), with the Android APK (phones and Android TV), Windows, macOS and Linux. There is also a [download page](https://sayandeep1013.github.io/kinelle/).
 
-## Features
+Android builds are signed with one permanent key, so every new version installs as an update and keeps your history and My List.
 
-- **Search** through IMDbOT (with JustWatch details), with Stremio's Cinemeta catalog as a keyless backup
-- **Voice search** from the mic beside the search bar: the Web Speech API in browsers that have it, and Android's speech dialog in the app (no microphone permission). Hidden where speech isn't available. The speech service may send audio to its provider
-- **9 embed servers**, switchable in the player, with an ad label each
-- **Server scan**: when a title opens, the app tries the servers one by one until one really has it (a feature-length video, or a page that says "not found" / an HTTP error), stops there, and remembers it for that title. In a browser it can only see clear failures, so it asks about the rest
-- **Kinelle's own player controls** (Android and desktop apps): seek bar, skip 5–60 s, speed 0.25–3×, volume up to 200%, subtitles from the player's tracks or a .srt/.vtt file (delay, size, colour, position), quality from the stream's playlist, fit/zoom/brightness/contrast/colour, jump to time, frame step, A-B repeat, sleep timer, auto-next episode and VLC-style keys. The provider's own controls are hidden so there is one set; a switch brings theirs back. Tap to show/hide, double-tap to skip. Works through `public/player-bridge.js`, which the apps inject into every frame; a web page can't reach inside a cross-origin player, so the browser version keeps the provider's controls
-- **Continue Watching for every server** in the apps (progress comes from the bridge), plus resume where a server ignores `startAt`
-- **Continue Watching** with resume, for players that report progress (see below); **Recently opened** and **My List** on the same page for every server
-- **Detail screen** with synopsis, cast and an in-app trailer (keyless data from Cinemeta)
-- **TV episodes** with the real seasons and episode titles, an episode stepper, and the next season after a finale
-- **Profile avatars**, a short launch splash, recent-search chips and a greeting on the home screen
-- **Update prompt** when a newer GitHub release exists (off until built with `VITE_GITHUB_REPO`; see `docs/RELEASING.md`)
-- **Back that works**: on-screen, Android system Back and gestures, and TV remote all return to your search
-- **Ad protection in the Android app**: popups, redirects out of the app and known ad hosts are blocked; ad-request blocking can be switched off in Settings
-- **Desktop app** for Windows, macOS and Linux with Tauri (`src-tauri/`; see `docs/RELEASING.md`)
-- **Liquid Glass look** (this fork's `modern` branch): bars, the tab bar, player controls, menus and sheets are glass that bends the page behind it at the rim (SVG refraction in Chromium: Android WebView, WebView2, Chrome, Edge), with a specular rim and soft shadows; content stays plain. Phosphor icons, Inter, a floating tab bar on phones that shrinks as you scroll, a segmented tab bar on wide screens. Settings → Look → Glass picks Full, Light or Solid (fastest). See `docs/UI.md`
-- **Smooth navigation**: View Transitions between pages, the tapped poster flies into the detail page, pages are fetched ahead so they open without a spinner, Back returns to the same scroll position with results already there
-- **8 colour eras**: Monochrome, Neon Tokyo, Ember, Voltage, Rainfall, Midnight (default), Daybreak Radio, Cathedral; each tints the accent and the ambient light behind every screen
-- **Android TV** D-pad navigation
+## What's in it
+
+**Look and feel**
+- **Liquid Glass**:
+  - The header, the floating tab bar, player controls, menus and sheets are glass that refracts the page behind it at the rim. This uses SVG displacement in Chromium: Android WebView, WebView2, Chrome and Edge.
+  - The glass has a soft gloss and a deep shadow. Content stays plain underneath.
+  - Settings → Look → Glass picks Auto, Full, Light or Solid. Solid is the fastest on older phones.
+- **8 colour eras**: Monochrome, Neon Tokyo, Ember, Voltage, Rainfall, Midnight (default), Daybreak Radio and Cathedral. Each era tints the accent and the light behind every screen.
+- **Smooth navigation**:
+  - Pages cross-fade, and the poster you tap flies into its detail page.
+  - Pages are fetched ahead, so they open without a spinner.
+  - Back returns to the same place, with your results already there.
+- **Every waiting state is designed**:
+  - Loading skeletons are shaped like the content that is coming.
+  - The player shows a "loading from…" veil and offers another server when one is slow.
+  - Server scans show their progress, and there is a retry when the network fails.
+  - A broken screen recovers instead of going blank.
+- **Phones, laptops and TV**:
+  - Phones get a floating tab bar that shrinks as you scroll.
+  - Wide screens get a segmented tab bar.
+  - Android TV gets D-pad navigation.
+
+**Watching**
+- **Search** through IMDbOT (with JustWatch details), with Stremio's Cinemeta catalog as a keyless backup. Recent searches appear as chips.
+- **Voice search** from the mic beside the search bar. It uses the Web Speech API in browsers and Android's speech dialog in the app, with no microphone permission. The speech service may send audio to its provider.
+- **9 embed servers**, switchable in the player, each with an ad label.
+- **Server scan**: when a title opens, the app tries the servers one by one until one really has it, stops there, and remembers it for that title.
+- **Kinelle's own player controls** (Android and desktop apps):
+  - Seek bar and skip from 5 to 60 s.
+  - Speed from 0.25 to 3×, and volume up to 200%.
+  - Subtitles from the player's tracks or a .srt/.vtt file, with delay, size, colour and position.
+  - Quality from the stream's playlist; fit, zoom, brightness, contrast and colour.
+  - Jump to a time, step frame by frame, and A-B repeat.
+  - Sleep timer, auto-next episode and VLC-style keys.
+
+  The controls work through `public/player-bridge.js`, which the apps inject into every frame. A web page can't reach inside a cross-origin player, so the browser version keeps the provider's controls.
+- **Continue Watching**, **Recently opened** and **My List**, with resume for every server in the apps.
+- **Detail screen** with a full-bleed backdrop, synopsis, cast, an in-app trailer, season pills and episode rows.
+- **Update prompt** when a newer release is published here.
+- **Back that works** with the on-screen button, Android Back and gestures, and the TV remote.
+- **Ad protection in the Android app**: popups, redirects out of the app and known ad hosts are blocked.
+- **Desktop app** for Windows, macOS and Linux with Tauri (`src-tauri/`).
+
+## Where it comes from
+
+Kinelle was started by **[Raito03](https://github.com/Raito03)**. The original app, with its own pixel-art look, is at **[Raito03/kinelle](https://github.com/Raito03/kinelle)**: check it out.
+
+This repository is my own edition. It keeps up with the original's backend and system work (servers, search, the player bridge, guards) and rebuilds the whole UI as Liquid Glass. The player bridge, server scan and many fixes were also offered back to the original ([PR #1](https://github.com/Raito03/kinelle/pull/1)). The design notes are in [`docs/UI.md`](docs/UI.md), and what was taken from upstream and when is logged in [`docs/UPSTREAM.md`](docs/UPSTREAM.md).
 
 ## Tech stack
 
-React 19, TypeScript, Vite, Material UI 7, React Router, Capacitor 8.
+React 19, TypeScript, Vite, Material UI 7, React Router, Capacitor 8, Tauri 2. Icons: [Phosphor](https://phosphoricons.com) (MIT). Font: Inter.
 
 ## Getting started
 
@@ -54,7 +84,11 @@ npm run test:android   # JVM tests for the Android ad guard (needs JDK 21)
 npm run test:desktop   # Rust tests for the desktop guard (needs Rust)
 ```
 
-To try web changes on a phone with the real native side, run CI by hand with `dev_server=http://localhost:5173` (Actions → CI → Run workflow). That APK installs beside the real app as `com.kinelle.app.dev`, loads the Vite dev server (`adb reverse tcp:5173 tcp:5173`) and fetches `player-bridge.js` from it at start.
+To try a change on a phone with the real native side, run CI by hand (Actions → CI → Run workflow):
+
+- **side_by_side:** a standalone test APK that installs beside the real app as `com.kinelle.app.dev`. Each build has a new debug key, so uninstall the previous one first.
+- **dev_server=http://127.0.0.1:5173:** the same, but it loads the Vite dev server over `adb reverse tcp:5173 tcp:5173`. Start Vite with `--host 127.0.0.1`.
+- **signed_release:** the real app (`com.kinelle.app`), signed with this project's permanent key. It installs as an update.
 
 These are a safety net. Before calling a change done, also use the app by hand in the browser, then on the phone emulator, then on the TV emulator, with real servers.
 
@@ -103,17 +137,20 @@ EasyList is by [The EasyList authors](https://easylist.to/), used under CC BY-SA
 
 ```
 src/
-  components/   Layout, glass, icons, theme provider, player/
-  hooks/        search, back navigation, server fallback, redirect guard, overlay
-  lib/          search APIs, embed servers, progress messages, storage, themes,
+  components/   Layout, glass (Glass.tsx), icons, brand mark, player/, settings/
+  hooks/        search, back navigation, server scan, redirect guard, scroll memory
+  lib/          search APIs, embed servers, progress, storage, themes,
                 glass tiers (glass.ts), refraction (liquidGlass.ts), transitions
   styles/       liquid.css: glass, ambient light, skeletons, motion
-  pages/        Search, Player, Continue Watching, Settings
+  pages/        Search, Detail, Player, Watching, Settings, Not found
 android/        Capacitor project; ad guard in app/src/main/java/com/kinelle/app/
 src-tauri/      Tauri desktop app; guard in src/guard.rs
-scripts/brand/   app icons, splash and TV banner (node scripts/brand/build.mjs)
+scripts/brand/  app icons, splash and TV banner (node scripts/brand/build.mjs)
+docs/           UI.md (design), RELEASING.md, UPSTREAM.md
 tests/          unit/ and e2e/
 ```
+
+Releases: see [`docs/RELEASING.md`](docs/RELEASING.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Disclaimer
 
