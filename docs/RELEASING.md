@@ -2,6 +2,18 @@
 
 Nothing here runs until the project is on GitHub.
 
+## This fork (Sayandeep1013/kinelle)
+
+The fork has its own permanent key, created 2026-11-30. It is kept on the owner's PC outside the repo and stored in the fork's Actions secrets under the names in the table below. Every APK for the owner's phone is signed with it, so each one installs as an update over the last.
+
+- **Signed APK, no public release:**
+  - Run Actions → CI → Run workflow on `modern` with **signed_release** checked, or from the command line: `gh workflow run ci.yml --ref modern -f signed_release=true`.
+  - Download the `kinelle-release-apk` artifact. It is `com.kinelle.app`, and its update check reads this fork's releases.
+- **Standalone test build beside the real app:** check **side_by_side** instead. That gives `com.kinelle.app.dev`, signed with a throwaway debug key, so uninstall the previous one first.
+- **Public release:** the tag flow below uses the same secrets.
+
+The key is PKCS12 (`.p12`). Android's build reads it like a `.keystore`, and the store and key passwords are the same.
+
 ## One-time setup
 
 1. Create the repository and push `main`.
