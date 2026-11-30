@@ -126,6 +126,13 @@ function ensureSvg(): SVGSVGElement {
   return svg;
 }
 
+/**
+ * The rim may pull the backdrop at most this share of its own width. Past
+ * ~0.62 (1 / the profile's 1.6 slope) the image folds over itself and shows
+ * a mirrored copy, which over text looked broken on the phone.
+ */
+const FOLD_SAFE = 0.58;
+
 /** How a surface bends and how clear it is */
 interface Optics {
   bezel: number;
@@ -140,13 +147,13 @@ function opticsFor(el: HTMLElement, w: number, h: number, r: number): Optics {
   const short = Math.min(w, h);
   // Menus, sheets and dialogs carry text over anything: frosted, gentler rim
   if (el.matches('.MuiPopover-paper, .MuiDialog-paper, .MuiDrawer-paper')) {
-    return { bezel: 28, pull: 30, zoom: 1, blur: 10, saturate: 1.8, bright: 1.05 };
+    return { bezel: 28, pull: 28 * FOLD_SAFE, zoom: 1, blur: 10, saturate: 1.8, bright: 1.05 };
   }
   // The rim is the lens: wide on big panels, a third of a small button
   const bezel = Math.max(10, Math.min(48, short * 0.38, Math.max(r, 18)));
   return {
     bezel,
-    pull: bezel * (tier === 'full' ? 1.7 : 1.35),
+    pull: bezel * FOLD_SAFE,
     zoom: 1,
     // Apple's glass is mostly clear: the bending carries it, not frost
     // Phones (lite): no blur inside the filter; on a 120 Hz phone it was the

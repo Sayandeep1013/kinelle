@@ -107,7 +107,7 @@ export default function Layout() {
           position: 'fixed', top: 0, left: 0, right: 0, height: 'calc(104px + env(safe-area-inset-top, 0px))', zIndex: 1099, pointerEvents: 'none',
           // Apple's scroll edge: content dims and fades as it passes under the bar,
           // so nothing shows above it and text behind the glass doesn't compete
-          background: 'linear-gradient(180deg, rgba(6,6,9,0.96) 0%, rgba(6,6,9,0.82) 55%, rgba(6,6,9,0.4) 80%, transparent)',
+          background: 'linear-gradient(180deg, rgba(6,6,9,0.97) 0%, rgba(6,6,9,0.9) 62%, rgba(6,6,9,0.55) 82%, transparent)',
         }}
       />
 
