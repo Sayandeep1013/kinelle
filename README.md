@@ -14,14 +14,15 @@ A streaming app built with React, TypeScript and Capacitor. It searches for movi
 - **Continue Watching for every server** in the apps (progress comes from the bridge), plus resume where a server ignores `startAt`
 - **Continue Watching** with resume, for players that report progress (see below); **Recently opened** and **My List** on the same page for every server
 - **Detail screen** with synopsis, cast and an in-app trailer (keyless data from Cinemeta)
-- **TV episodes** with the real seasons and episode titles, a radio-dial stepper, and the next season after a finale
-- **Profile avatars**, a short launch splash and a stained-glass Settings background
+- **TV episodes** with the real seasons and episode titles, an episode stepper, and the next season after a finale
+- **Profile avatars**, a short launch splash, recent-search chips and a greeting on the home screen
 - **Update prompt** when a newer GitHub release exists (off until built with `VITE_GITHUB_REPO`; see `docs/RELEASING.md`)
 - **Back that works**: on-screen, Android system Back and gestures, and TV remote all return to your search
 - **Ad protection in the Android app**: popups, redirects out of the app and known ad hosts are blocked; ad-request blocking can be switched off in Settings
 - **Desktop app** for Windows, macOS and Linux with Tauri (`src-tauri/`; see `docs/RELEASING.md`)
-- **Pixel look**: square pixel frames, a pixel display face (Pixelify Sans), pixel nav icons; tabs in the top bar on wide screens, a bottom dock on phones and TV
-- **8 colour eras** with original pixel-art icons: Monochrome, Neon Tokyo, Ember, Voltage, Rainfall, Midnight (default), Daybreak Radio, Cathedral
+- **Liquid Glass look** (this fork's `modern` branch): bars, the tab bar, player controls, menus and sheets are glass that bends the page behind it at the rim (SVG refraction in Chromium: Android WebView, WebView2, Chrome, Edge), with a specular rim and soft shadows; content stays plain. Phosphor icons, Inter, a floating tab bar on phones that shrinks as you scroll, a segmented tab bar on wide screens. Settings → Look → Glass picks Full, Light or Solid (fastest). See `docs/UI.md`
+- **Smooth navigation**: View Transitions between pages, the tapped poster flies into the detail page, pages are fetched ahead so they open without a spinner, Back returns to the same scroll position with results already there
+- **8 colour eras**: Monochrome, Neon Tokyo, Ember, Voltage, Rainfall, Midnight (default), Daybreak Radio, Cathedral; each tints the accent and the ambient light behind every screen
 - **Android TV** D-pad navigation
 
 ## Tech stack
@@ -102,14 +103,15 @@ EasyList is by [The EasyList authors](https://easylist.to/), used under CC BY-SA
 
 ```
 src/
-  components/   Layout, theme provider, background shader, player/
+  components/   Layout, glass, icons, theme provider, player/
   hooks/        search, back navigation, server fallback, redirect guard, overlay
-  lib/          search APIs, embed servers, progress messages, storage, themes
+  lib/          search APIs, embed servers, progress messages, storage, themes,
+                glass tiers (glass.ts), refraction (liquidGlass.ts), transitions
+  styles/       liquid.css: glass, ambient light, skeletons, motion
   pages/        Search, Player, Continue Watching, Settings
-  icons/        generated pixel-art era tiles
 android/        Capacitor project; ad guard in app/src/main/java/com/kinelle/app/
 src-tauri/      Tauri desktop app; guard in src/guard.rs
-scripts/pixel-icons/   icon generator (node scripts/pixel-icons/build.mjs)
+scripts/brand/   app icons, splash and TV banner (node scripts/brand/build.mjs)
 tests/          unit/ and e2e/
 ```
 

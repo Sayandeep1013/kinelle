@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { isAndroidTV } from '../lib/platform';
+import { withViewTransition } from '../lib/transitions';
 import { closeModal, detailReturnPath, openModal, playerReturnPath, rememberListPath } from '../lib/backNav';
 
 /**
@@ -22,11 +23,11 @@ export function useGoBack() {
       return;
     }
     if (location.pathname.startsWith('/watch/')) {
-      navigate(playerReturnPath(), { replace: true });
+      withViewTransition(() => navigate(playerReturnPath(), { replace: true }));
       return;
     }
     if (location.pathname.startsWith('/detail/')) {
-      navigate(detailReturnPath(), { replace: true });
+      withViewTransition(() => navigate(detailReturnPath(), { replace: true }));
       return;
     }
     const atHome = location.pathname === '/' && !location.search;
@@ -36,7 +37,7 @@ export function useGoBack() {
     }
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
-    else navigate('/', { replace: true });
+    else withViewTransition(() => navigate('/', { replace: true }));
   }, [location.pathname, location.search, navigate]);
 }
 

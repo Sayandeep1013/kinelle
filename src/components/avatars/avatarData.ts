@@ -1,126 +1,27 @@
+/**
+ * Profile avatars: a glyph on a lit glass orb. Ids are kept from the old
+ * pixel set (suit, visor, dial, wings, heart) so saved choices carry over.
+ */
+export type AvatarGlyph = 'moon' | 'lightning' | 'waveform' | 'butterfly' | 'heart' | 'popcorn' | 'planet' | 'ghost';
+
 export interface AvatarArt {
   id: string;
   label: string;
-  palette: Record<string, string>;
-  rows: string[];
+  glyph: AvatarGlyph;
+  /** Gradient, top-left to bottom-right */
+  from: string;
+  to: string;
 }
 
 export const AVATARS: AvatarArt[] = [
-  {
-    id: 'suit',
-    label: 'Night Suit',
-    palette: { h: '#141414', s: '#d9a27c', r: '#d91a33', d: '#8e0f22', w: '#f4f4f4', k: '#0a0a0a' },
-    rows: [
-      '................',
-      '.....hhhhhh.....',
-      '....hhhhhhhh....',
-      '....hssssssh....',
-      '....skkskkss....',
-      '....ssssssss....',
-      '....sshhhhss....',
-      '.....ssssss.....',
-      '......ssss......',
-      '...rrrwkkwrrr...',
-      '..rrrrwkkwrrrr..',
-      '..rrdrrkkrrdrr..',
-      '..rrdrrrrrrdrr..',
-      '..rrdrrkrrrdrr..',
-      '..rrdrrrrrrdrr..',
-      '................',
-    ],
-  },
-  {
-    id: 'visor',
-    label: 'Neon Visor',
-    palette: { h: '#2b2b31', m: '#54545f', v: '#39f6ff', g: '#8ffbff', a: '#d91a33' },
-    rows: [
-      '................',
-      '.......a........',
-      '.......h........',
-      '....hhhhhhhh....',
-      '...hmmmmmmmmh...',
-      '..hmmmmmmmmmmh..',
-      '..hhhhhhhhhhhh..',
-      '..hvvggvvvvvvh..',
-      '..hvvvvvvvggvh..',
-      '..hhhhhhhhhhhh..',
-      '..hmmmmmmmmmmh..',
-      '...hmmhhhhmmh...',
-      '....hmmmmmmh....',
-      '.....hhhhhh.....',
-      '...aahhhhhhaa...',
-      '................',
-    ],
-  },
-  {
-    id: 'dial',
-    label: 'Dial Head',
-    palette: { c: '#8a5a2b', d: '#5c3a19', s: '#f2e3b3', n: '#d91a33', k: '#1a1a1a', m: '#a0a0a8' },
-    rows: [
-      '...........m....',
-      '..........m.....',
-      '.........m......',
-      '..cccccccccccc..',
-      '.cddddddddddddc.',
-      '.cdssssnsssssdc.',
-      '.cdskskns.kskdc.',
-      '.cdssssnsssssdc.',
-      '.cddddddddddddc.',
-      '.cdkkddddddkkdc.',
-      '.cdkkdmmmmdkkdc.',
-      '.cddddddddddddc.',
-      '..cccccccccccc..',
-      '......dddd......',
-      '....dddddddd....',
-      '................',
-    ],
-  },
-  {
-    id: 'wings',
-    label: 'White Wings',
-    palette: { w: '#f4f4f4', g: '#c9ced6', y: '#d4af37', k: '#1a1a1a' },
-    rows: [
-      '................',
-      '......yyyy......',
-      '.....y....y.....',
-      '......yyyy......',
-      '.ww..........ww.',
-      'wwww........wwww',
-      'wwwwww....wwwwww',
-      'wgwwwwwwwwwwwwgw',
-      'wgwgwwwkkwwwgwgw',
-      '.wgwgwwwwwwgwgw.',
-      '..wgwgwwwwgwgw..',
-      '...w.g.ww.g.w...',
-      '.......ww.......',
-      '......gwwg......',
-      '.....g.gg.g.....',
-      '................',
-    ],
-  },
-  {
-    id: 'heart',
-    label: 'Heart Ring',
-    palette: { r: '#ff1e3c', d: '#8e0f22', w: '#ffd6dd' },
-    rows: [
-      '.....rrrrrr.....',
-      '...rr......rr...',
-      '..r..........r..',
-      '.r..rrr..rrr..r.',
-      '.r.rwwrrrrrrr.r.',
-      'r..rwrrrrrrrr..r',
-      'r..rrrrrrrrrr..r',
-      'r..rrrrrrrrrr..r',
-      'r...rrrrrrrr...r',
-      'r....rrrrrr....r',
-      '.r....rrrr....r.',
-      '.r.....rr.....r.',
-      '..r..........r..',
-      '...rr......rr...',
-      '.....rrrrrr.....',
-      '................',
-    ],
-  },
+  { id: 'suit', label: 'Midnight', glyph: 'moon', from: '#6E7BFF', to: '#2A1B6B' },
+  { id: 'visor', label: 'Neon', glyph: 'lightning', from: '#3BE8FF', to: '#1546C9' },
+  { id: 'dial', label: 'Radio', glyph: 'waveform', from: '#FFC24B', to: '#E0471B' },
+  { id: 'wings', label: 'White Wings', glyph: 'butterfly', from: '#F4F7FF', to: '#8EA3C8' },
+  { id: 'heart', label: 'Heart', glyph: 'heart', from: '#FF6B9A', to: '#C3102E' },
+  { id: 'popcorn', label: 'Popcorn', glyph: 'popcorn', from: '#FFE36B', to: '#F0592B' },
+  { id: 'orbit', label: 'Orbit', glyph: 'planet', from: '#5BF0B5', to: '#0F7A6B' },
+  { id: 'ghost', label: 'Ghost', glyph: 'ghost', from: '#C88BFF', to: '#5A20A8' },
 ];
 
 const KEY = 'kinelle_avatar';
@@ -137,6 +38,7 @@ export function loadAvatarId(): string {
 export function saveAvatarId(id: string): void {
   try {
     localStorage.setItem(KEY, id);
+    window.dispatchEvent(new Event('kinelle-avatar'));
   } catch {
     // storage disabled: the choice just won't persist
   }

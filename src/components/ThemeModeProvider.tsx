@@ -21,7 +21,7 @@ const ThemeModeContext = createContext<ThemeModeContextValue | null>(null);
  * Owns the active era mode. On mount (and every change) it:
  *  1. persists the id to localStorage
  *  2. writes CSS custom properties + data-theme to <html>
- * Consumers read `mode` for MoltenMetal props (needs real hexes) or
+ * Consumers read `mode` for real hex values (era swatches) or
  * plain `var(--accent)` / `var(--accent-glow)` in styles.
  */
 export function ThemeModeProvider({ children }: { children: ReactNode }) {

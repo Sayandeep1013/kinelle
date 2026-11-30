@@ -257,12 +257,15 @@ describe('title details', () => {
   });
 });
 
-describe('pixel avatars', () => {
-  it.each(AVATARS.map((a) => [a.id, a] as const))('%s is a 16x16 grid using only its palette', (_id, avatar) => {
-    expect(avatar.rows).toHaveLength(16);
-    for (const row of avatar.rows) {
-      expect(row).toHaveLength(16);
-      for (const c of row) expect(c === '.' || c in avatar.palette).toBe(true);
+describe('avatars', () => {
+  it('keeps the old ids, so saved choices carry over, and every one is complete', () => {
+    const ids = AVATARS.map((a) => a.id);
+    for (const old of ['suit', 'visor', 'dial', 'wings', 'heart']) expect(ids).toContain(old);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const a of AVATARS) {
+      expect(a.label).toBeTruthy();
+      expect(a.from).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(a.to).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });
 

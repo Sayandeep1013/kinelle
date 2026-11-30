@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
+import { sectionTitle } from '../lib/glass';
 
 interface RailProps {
   heading: string;
@@ -16,18 +17,17 @@ interface RailProps {
  * so a long list never pushes the rest of the page down; D-pad focus scrolls
  * it into view by itself.
  */
-export function Rail({ heading, action, children, cardWidth = { xs: 128, sm: 150, md: 168 } }: RailProps) {
+export function Rail({ heading, action, children, cardWidth = { xs: 132, sm: 152, md: 168 } }: RailProps) {
   return (
     <Box component="section" aria-label={heading} sx={{ mb: { xs: 3, sm: 4 } }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 1.25 }}>
-        <Typography variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, textTransform: 'none', letterSpacing: '-0.01em', fontSize: { xs: '1rem', sm: '1.1rem' } }}>
-          <Box component="span" aria-hidden sx={{ width: 4, height: 18, borderRadius: 2, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+      <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2 }}>
+        <Typography variant="h6" component="h2" sx={sectionTitle}>
           {heading}
         </Typography>
         {action}
       </Box>
       <Box
-        className="px-rail"
+        className="rail"
         role="list"
         sx={{ gridAutoColumns: { xs: `${cardWidth.xs}px`, sm: `${cardWidth.sm ?? cardWidth.xs}px`, md: `${cardWidth.md ?? cardWidth.sm ?? cardWidth.xs}px` } }}
       >

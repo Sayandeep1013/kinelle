@@ -4,14 +4,11 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
-import DnsIcon from '@mui/icons-material/Dns';
-import CheckIcon from '@mui/icons-material/Check';
-import CloseIcon from '@mui/icons-material/Close';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { CaretDown, Check, HardDrives, X } from '../icons';
 import { Capacitor } from '@capacitor/core';
 import { AD_LABELS, EMBED_SERVERS } from '../../lib/peachify';
 import { isDesktopApp } from '../../lib/platform';
-import { pxFrame, pxIconButton } from '../../lib/pixel';
+import { glassIconButton } from '../../lib/glass';
 import type { ScoutAttempt } from '../../hooks/useServerScout';
 
 interface ServerToggleProps {
@@ -41,27 +38,31 @@ function ServerToggle({ serverIndex, onSelect, attempts, scanning, onRescan, con
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Server: ${label}`}
+        className="liquid"
         sx={{
-          ...pxIconButton,
+          ...glassIconButton,
+          background: 'var(--glass-sheen), var(--glass-clear)',
           height: 44,
-          px: 1.25,
+          minWidth: 44,
+          px: compact ? { xs: 0, sm: 1.5 } : 1.5,
           gap: 0.75,
-          maxWidth: { xs: 150, sm: 240 },
-          color: 'var(--radio-gold)',
-          fontFamily: 'var(--font-display)',
+          maxWidth: { xs: 160, sm: 240 },
           fontWeight: 600,
-          fontSize: { xs: '0.85rem', sm: '0.95rem' },
+          fontSize: { xs: '0.85rem', sm: '0.92rem' },
+          '& svg': { fontSize: 18, flexShrink: 0 },
         }}
       >
         {scanning ? (
-          <Box className="px-tune" aria-hidden sx={{ display: 'inline-flex', alignItems: 'flex-end', height: 18, '& span': { width: '3px', mr: '2px' } }}>
+          <Box className="tune" aria-hidden sx={{ color: 'var(--accent)', height: 14, '& span': { width: '2.5px' } }}>
             <span /><span /><span />
           </Box>
         ) : (
-          <DnsIcon sx={{ fontSize: 18 }} />
+          <HardDrives />
         )}
         <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: compact ? { xs: 'none', sm: 'inline' } : 'inline' }}>{label}</Box>
-        <ExpandMoreIcon sx={{ fontSize: 18, ml: -0.25 }} />
+        <Box component="span" sx={{ display: compact ? { xs: 'none', sm: 'inline-flex' } : 'inline-flex', opacity: 0.7 }}>
+          <CaretDown weight="bold" />
+        </Box>
       </ButtonBase>
 
       <Menu
@@ -71,13 +72,13 @@ function ServerToggle({ serverIndex, onSelect, attempts, scanning, onRescan, con
         container={container}
         transformOrigin={{ horizontal: 'right', vertical: 'top' }}
         anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-        slotProps={{ paper: { sx: { bgcolor: 'var(--panel-solid)', minWidth: 250, maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(100vh - 24px)' } } }}
+        slotProps={{ paper: { sx: { minWidth: 270, maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(100vh - 24px)' } } }}
       >
-        <Typography variant="overline" sx={{ px: 2, pt: 1, color: 'var(--radio-gold)', display: 'block' }}>
-          Servers · now {label}
+        <Typography sx={{ px: 1.5, pt: 1, pb: 0.5, fontWeight: 700, fontSize: '1rem', letterSpacing: '-0.01em' }}>
+          Servers
         </Typography>
         {!Capacitor.isNativePlatform() && (
-          <Typography variant="body2" sx={{ px: 2, pb: 1, color: 'text.secondary', maxWidth: 280, whiteSpace: 'normal', fontSize: '0.8rem' }}>
+          <Typography variant="body2" sx={{ px: 1.5, pb: 1, color: 'text.secondary', maxWidth: 290, whiteSpace: 'normal', fontSize: '0.8rem' }}>
             {isDesktopApp()
               ? 'Ad popups are blocked. Ads inside a player may still show.'
               : "Players may open ad tabs. The web version can't block them; a browser ad blocker helps."}
@@ -101,7 +102,7 @@ function ServerToggle({ serverIndex, onSelect, attempts, scanning, onRescan, con
                     {server.label}
                   </Typography>
                   {missing && r.reason && (
-                    <Typography variant="caption" sx={{ display: 'block', textTransform: 'none', letterSpacing: 0 }}>
+                    <Typography variant="caption" sx={{ display: 'block' }}>
                       {r.reason[0].toUpperCase() + r.reason.slice(1)}
                     </Typography>
                   )}
@@ -111,29 +112,32 @@ function ServerToggle({ serverIndex, onSelect, attempts, scanning, onRescan, con
                     component="span"
                     variant="caption"
                     sx={{
-                      px: 0.75,
-                      borderRadius: 'var(--r)', boxShadow: pxFrame(server.ads === 'heavy' ? 'var(--accent)' : 'var(--line)', 1),
-                      color: server.ads === 'low' ? 'text.secondary' : 'text.primary',
-                      fontSize: '0.65rem',
+                      px: 0.9,
+                      py: '1px',
+                      borderRadius: 999,
+                      bgcolor: server.ads === 'heavy' ? 'rgba(255,69,58,0.18)' : 'rgba(255,255,255,0.08)',
+                      color: server.ads === 'heavy' ? '#FF6961' : server.ads === 'low' ? 'text.secondary' : 'text.primary',
+                      fontSize: '0.66rem',
+                      fontWeight: 600,
                       whiteSpace: 'nowrap',
                     }}
                   >
                     {AD_LABELS[server.ads]}
                   </Typography>
                 )}
-                {r?.result === 'found' && <CheckIcon aria-label="Has it" sx={{ fontSize: 18, color: 'var(--accent)' }} />}
-                {missing && <CloseIcon aria-label="Didn't play" sx={{ fontSize: 18, color: 'text.secondary' }} />}
+                {r?.result === 'found' && <Box component="span" role="img" aria-label="Has it" sx={{ display: 'grid', color: '#30D158', fontSize: 18 }}><Check weight="bold" /></Box>}
+                {missing && <Box component="span" role="img" aria-label="Didn't play" sx={{ display: 'grid', color: 'text.secondary', fontSize: 16 }}><X weight="bold" /></Box>}
               </Box>
             </MenuItem>
           );
         })}
-        <Box sx={{ px: 1.5, pt: 1, pb: 0.5 }}>
+        <Box sx={{ px: 0.5, pt: 1, pb: 0.5 }}>
           <ButtonBase
             onClick={() => {
               onRescan();
               close();
             }}
-            sx={{ width: '100%', height: 40, fontFamily: 'var(--font-display)', fontWeight: 600, color: 'var(--accent)', borderRadius: 'var(--r)', boxShadow: pxFrame('var(--accent)', 2), '&:hover': { bgcolor: 'var(--accent-dim)' } }}
+            sx={{ width: '100%', height: 44, fontWeight: 600, color: 'var(--on-accent)', borderRadius: 999, bgcolor: 'var(--button-from)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3)', '&:hover': { bgcolor: 'var(--accent)' }, '&:active': { transform: 'scale(0.97)' } }}
           >
             Find a working server
           </ButtonBase>

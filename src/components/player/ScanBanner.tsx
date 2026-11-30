@@ -2,7 +2,8 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { EMBED_SERVERS } from '../../lib/peachify';
-import { pxFrame } from '../../lib/pixel';
+import { glassSurface } from '../../lib/glass';
+import { WarningCircle } from '../icons';
 import type { ServerScout } from '../../hooks/useServerScout';
 
 /**
@@ -21,6 +22,8 @@ interface ScanBannerProps {
   hidden?: boolean;
 }
 
+const pill = { minHeight: 36, flexShrink: 0, bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' } } as const;
+
 export default function ScanBanner({ scout, serverIndex, underBar, inline, hidden }: ScanBannerProps) {
   const { mode, notice, attempts } = scout;
   const label = EMBED_SERVERS[serverIndex]?.label ?? 'this server';
@@ -30,31 +33,35 @@ export default function ScanBanner({ scout, serverIndex, underBar, inline, hidde
   if (mode === 'scanning') {
     body = (
       <>
-        <Box className="px-tune" aria-hidden sx={{ display: 'inline-flex', alignItems: 'flex-end', height: 18 }}>
+        <Box className="tune" aria-hidden sx={{ color: 'var(--accent)', ml: 0.5 }}>
           <span /><span /><span /><span />
         </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontWeight: 600, lineHeight: 1.2 }}>Tuning in · {label}</Typography>
-          <Typography variant="caption" sx={{ display: 'block', textTransform: 'none', letterSpacing: 0 }}>
-            {notice ?? 'Looking for a server that has this title'}
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.25, fontSize: '0.92rem' }}>Finding a server · {label}</Typography>
+          <Typography variant="caption" sx={{ display: 'block' }}>
+            {notice ?? 'Looking for one that has this title'}
             {tried > 0 ? ` · ${tried} of ${EMBED_SERVERS.length} tried` : ''}
           </Typography>
+          {/* Determinate: how far through the list the scan is */}
+          <Box aria-hidden sx={{ mt: 0.75, height: 3, borderRadius: 3, bgcolor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+            <Box sx={{ height: '100%', width: `${Math.max(6, ((tried + 0.5) / EMBED_SERVERS.length) * 100)}%`, bgcolor: 'var(--accent)', borderRadius: 3, transition: 'width 400ms var(--ease-out)' }} />
+          </Box>
         </Box>
-        <Button size="small" variant="text" onClick={scout.stay}>Stay here</Button>
-        <Button size="small" variant="outlined" onClick={scout.tryNext}>Skip</Button>
+        <Button size="small" color="inherit" onClick={scout.stay} sx={pill}>Stay here</Button>
+        <Button size="small" color="inherit" onClick={scout.tryNext} sx={pill}>Skip</Button>
       </>
     );
   } else if (mode === 'asking') {
     body = (
       <>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontWeight: 600, lineHeight: 1.2 }}>Is it playing?</Typography>
-          <Typography variant="caption" sx={{ display: 'block', textTransform: 'none', letterSpacing: 0 }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.25, fontSize: '0.92rem' }}>Is it playing?</Typography>
+          <Typography variant="caption" sx={{ display: 'block' }}>
             {notice ?? `Press play in the player. If ${label} won't play it, try the next one.`}
           </Typography>
         </Box>
-        <Button size="small" variant="text" onClick={scout.confirm}>Yes</Button>
-        <Button size="small" variant="outlined" onClick={scout.tryNext} data-testid="try-next-server">
+        <Button size="small" color="inherit" onClick={scout.confirm} sx={pill}>Yes</Button>
+        <Button size="small" variant="contained" onClick={scout.tryNext} data-testid="try-next-server" sx={{ minHeight: 36, flexShrink: 0 }}>
           Next server
         </Button>
       </>
@@ -62,18 +69,21 @@ export default function ScanBanner({ scout, serverIndex, underBar, inline, hidde
   } else if (mode === 'exhausted') {
     body = (
       <>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontWeight: 600, lineHeight: 1.2 }}>No signal</Typography>
-          <Typography variant="caption" sx={{ display: 'block', textTransform: 'none', letterSpacing: 0 }}>
-            {notice ?? 'None of the servers played it right now.'}
+        <Box sx={{ color: '#FF9F0A', fontSize: 22, display: 'grid', ml: 0.25 }} aria-hidden>
+          <WarningCircle weight="fill" />
+        </Box>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.25, fontSize: '0.92rem' }}>No server has it right now</Typography>
+          <Typography variant="caption" sx={{ display: 'block' }}>
+            {notice ?? 'None of the servers played it. They change often; try again in a while.'}
           </Typography>
         </Box>
-        <Button size="small" variant="outlined" onClick={scout.rescan}>Scan again</Button>
+        <Button size="small" variant="contained" onClick={scout.rescan} sx={{ minHeight: 36, flexShrink: 0 }}>Scan again</Button>
       </>
     );
   } else if (notice) {
     body = (
-      <Typography role="status" sx={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}>
+      <Typography role="status" sx={{ fontWeight: 600, fontSize: '0.92rem', px: 0.5 }}>
         {notice}
       </Typography>
     );
@@ -86,8 +96,8 @@ export default function ScanBanner({ scout, serverIndex, underBar, inline, hidde
         role={mode === 'found' || mode === 'manual' ? undefined : 'status'}
         aria-live="polite"
         sx={{
-          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, px: 2, py: 0.75,
-          bgcolor: 'rgba(10, 9, 13, 0.96)', boxShadow: `inset 3px 0 0 0 ${mode === 'asking' || mode === 'exhausted' ? 'var(--radio-gold)' : 'var(--accent)'}`,
+          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, px: 2, py: 1,
+          bgcolor: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0.5px 0 rgba(255,255,255,0.1)',
           '& .MuiButton-root': { flexShrink: 0 },
         }}
       >
@@ -99,22 +109,26 @@ export default function ScanBanner({ scout, serverIndex, underBar, inline, hidde
     <Box
       role={mode === 'found' || mode === 'manual' ? undefined : 'status'}
       aria-live="polite"
+      className="liquid"
       sx={{
+        ...glassSurface,
         position: 'absolute',
-        top: underBar ? 'calc(70px + env(safe-area-inset-top, 0px))' : 12,
+        top: underBar ? 'calc(72px + env(safe-area-inset-top, 0px))' : 12,
         left: '50%',
-        transform: 'translateX(-50%)',
+        translate: '-50% 0',
         zIndex: 60,
         width: 'max-content',
-        maxWidth: 'calc(100% - 24px)',
+        minWidth: { sm: 360 },
+        maxWidth: 'min(560px, calc(100% - 24px))',
         display: 'flex',
         alignItems: 'center',
         flexWrap: { xs: 'wrap', sm: 'nowrap' },
         gap: 1.25,
-        px: 1.75,
+        pl: 1.75,
+        pr: 1,
         py: 1,
-        bgcolor: 'rgba(10, 9, 13, 0.94)',
-        borderRadius: 'var(--r)', boxShadow: `${pxFrame(mode === 'asking' || mode === 'exhausted' ? 'var(--radio-gold)' : 'var(--accent)')}, 6px 6px 0 0 rgba(0,0,0,0.5)`,
+        borderRadius: '22px',
+        animation: 'materialize 280ms var(--ease-out) both',
         '& .MuiButton-root': { flexShrink: 0 },
       }}
     >

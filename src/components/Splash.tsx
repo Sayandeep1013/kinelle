@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import Avatar from './avatars/avatars';
-import { loadAvatarId } from './avatars/avatarData';
+import BrandMark from './BrandMark';
 
-const DURATION_MS = 1900;
+const DURATION_MS = 1260;
 const SEEN_KEY = 'kinelle_splash_seen';
 
 function shouldShow(): boolean {
@@ -15,38 +14,32 @@ function shouldShow(): boolean {
 }
 
 /**
- * Short launch animation, once per session: VHS lines, a breathing wordmark
- * and the chosen pixel avatar walking past. It never blocks input.
+ * Launch moment, once per session: the mark materialises out of a soft
+ * accent glow and the screen lifts away. Just over a second, and it never
+ * blocks input (pointer-events: none), so the app is usable underneath.
  */
 export default function Splash() {
   const [visible, setVisible] = useState(shouldShow);
-  const [avatar] = useState(loadAvatarId);
 
   useEffect(() => {
     if (!visible) return;
-    const timer = setTimeout(() => {
-      try {
-        sessionStorage.setItem(SEEN_KEY, '1');
-      } catch {
-        // shown again next time
-      }
-      setVisible(false);
-    }, DURATION_MS);
+    try {
+      sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      // shown again next time
+    }
+    const timer = setTimeout(() => setVisible(false), DURATION_MS);
     return () => clearTimeout(timer);
   }, [visible]);
 
   if (!visible) return null;
   return (
     <div className="splash" aria-hidden="true" data-testid="splash">
-      <div className="splash-wordmark">Kinelle</div>
-      <div className="splash-track">
-        <div className="splash-walker">
-          <div className="splash-step">
-            <Avatar id={avatar} size={64} />
-          </div>
-        </div>
+      <div className="splash-glow" />
+      <div className="splash-inner">
+        <BrandMark size={84} />
+        <div className="splash-word">Kinelle</div>
       </div>
-      <div className="vhs-scanlines" />
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { getServerPreference, setServerPreference } from '../../lib/storage';
 import { getAutoScan, setAutoScan } from '../../lib/serverScout';
 import { SUB_COLOR_NAMES, loadPrefs, qualityLabel, savePrefs, SKIPS, SPEEDS, SUB_COLORS, type PlayerPrefs } from '../../lib/playerPrefs';
 import { isDesktopApp } from '../../lib/platform';
-import { pxFrame } from '../../lib/pixel';
+import { Info } from '../icons';
 import { Choice, SettingRow, SettingsSection } from './SettingsBits';
 
 const QUALITIES = [0, 1080, 720, 480, 360];
@@ -33,8 +33,9 @@ export default function PlaybackSettings() {
   return (
     <SettingsSection id="playback" glyph="playback" title="Playback" description="How the player starts, finds a server and shows subtitles.">
       {webOnly && (
-        <Box sx={{ my: 1.5, px: 1.5, py: 1.25, bgcolor: 'rgba(212, 175, 55, 0.08)', borderRadius: 'var(--r)', boxShadow: pxFrame('rgba(212, 175, 55, 0.45)', 2), m: '2px' }}>
-          <Typography variant="body2" sx={{ color: 'var(--warm-cream)' }}>
+        <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start', my: 1.5, px: 1.75, py: 1.5, bgcolor: 'rgba(10, 132, 255, 0.12)', borderRadius: '16px', color: '#64D2FF', '& > svg': { flexShrink: 0, mt: '2px', fontSize: 18 } }}>
+          <Info weight="fill" />
+          <Typography variant="body2" sx={{ color: 'var(--halo-white)' }}>
             Seek, speed, subtitle and quality controls work in the Kinelle app for Android and desktop, which can reach inside the player.
             In a browser, the player's own controls are used.
           </Typography>
@@ -55,7 +56,7 @@ export default function PlaybackSettings() {
             }}
             inputProps={{ 'aria-labelledby': 'set-server' }}
             size="small"
-            sx={{ minWidth: 220, maxWidth: '100%', m: '3px' }}
+            sx={{ minWidth: 220, maxWidth: '100%' }}
           >
             {EMBED_SERVERS.map((server, i) => (
               <MenuItem key={server.id} value={i}>
@@ -136,10 +137,10 @@ export default function PlaybackSettings() {
           sx={{
             position: 'relative',
             mt: 1.5,
-            mx: '3px',
             height: { xs: 130, sm: 150 },
             overflow: 'hidden',
-            borderRadius: 'var(--r)', boxShadow: pxFrame('var(--line)'),
+            borderRadius: '16px',
+            boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)',
             background:
               'radial-gradient(ellipse at 30% 30%, rgba(var(--accent-rgb), 0.35), transparent 60%), linear-gradient(160deg, #1d2833 0%, #0b0d12 55%, #251018 100%)',
           }}
@@ -192,11 +193,14 @@ export default function PlaybackSettings() {
                 aria-pressed={sub.color === c}
                 onClick={() => setPrefs({ ...prefs, subtitle: { ...sub, color: c } })}
                 sx={{
-                  width: 38,
-                  height: 38,
+                  width: 34,
+                  height: 34,
                   m: '3px',
                   bgcolor: c,
-                  borderRadius: 'var(--r)', boxShadow: pxFrame(sub.color === c ? 'var(--accent)' : 'rgba(0,0,0,0.7)'),
+                  borderRadius: '50%',
+                  boxShadow: sub.color === c ? '0 0 0 2px #060609, 0 0 0 4px #fff' : 'inset 0 0 0 1px rgba(0,0,0,0.25)',
+                  transition: 'box-shadow 200ms ease, transform 160ms var(--ease-out)',
+                  '&:active': { transform: 'scale(0.9)' },
                   '&.Mui-focusVisible': { outline: '3px solid var(--accent)', outlineOffset: '3px' },
                 }}
               />
@@ -215,7 +219,7 @@ function SliderRow({ label, value, min, max, step, format, onChange }: { label: 
         {label}
       </Typography>
       <Slider aria-label={`Subtitle ${label.toLowerCase()}`} size="small" value={value} min={min} max={max} step={step} onChange={(_, v) => onChange(v as number)} />
-      <Box sx={{ fontFamily: 'var(--font-display)', fontSize: '0.9rem', textAlign: 'right' }}>{format(value)}</Box>
+      <Box sx={{ fontSize: '0.9rem', fontWeight: 500, textAlign: 'right', fontFeatureSettings: '"tnum"' }}>{format(value)}</Box>
     </Box>
   );
 }

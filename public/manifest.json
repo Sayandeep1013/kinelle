@@ -14,7 +14,7 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "fullscreen"],
   "orientation": "any",
-  "theme_color": "#0a0a0a",
-  "background_color": "#0a0a0a",
+  "theme_color": "#060609",
+  "background_color": "#060609",
   "description": "Free streaming platform for movies and TV shows"
 }

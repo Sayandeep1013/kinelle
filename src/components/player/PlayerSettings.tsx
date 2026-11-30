@@ -10,14 +10,10 @@ import Slider from '@mui/material/Slider';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import RemoveIcon from '@mui/icons-material/Remove';
-import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
-import UploadFileIcon from '@mui/icons-material/UploadFile';
+import { Minus, Plus, UploadSimple, X } from '../icons';
 import { formatTime, parseTime, type BridgeVideo } from '../../lib/playerBridge';
 import { DEFAULT_PICTURE, SKIPS, SPEEDS, SUB_COLORS, SUB_COLOR_NAMES, qualityLabel, type PanelTab, type Picture, type PlayerPrefs, type SleepTimer } from '../../lib/playerPrefs';
 import { languageFromName, parseSubtitles } from '../../lib/subtitles';
-import { pxFrame } from '../../lib/pixel';
 
 
 interface PlayerSettingsProps {
@@ -57,7 +53,7 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   return (
     <Box sx={{ mb: 2.25 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="overline" sx={{ color: 'var(--radio-gold)', lineHeight: 1.4 }}>{title}</Typography>
+        <Typography variant="overline" sx={{ lineHeight: 1.4 }}>{title}</Typography>
         {action}
       </Box>
       {children}
@@ -74,17 +70,19 @@ function Opt({ on, onClick, children, label }: { on: boolean; onClick: () => voi
       aria-label={label}
       sx={{
         minWidth: 52,
-        height: 44,
-        px: 1.25,
+        height: 40,
+        px: 1.4,
         m: '3px',
-        fontFamily: 'var(--font-display)',
         fontWeight: 600,
         fontSize: '0.9rem',
-        color: on ? 'var(--on-accent)' : 'var(--halo-white)',
-        bgcolor: on ? 'var(--button-from)' : 'rgba(255,255,255,0.04)',
-        borderRadius: 'var(--r)', boxShadow: pxFrame(on ? 'var(--accent-deep)' : 'var(--line)', 2),
-        '&:hover': { bgcolor: on ? 'var(--accent)' : 'rgba(var(--accent-rgb), 0.16)' },
-        '&.Mui-focusVisible': { outline: '3px solid var(--accent)', outlineOffset: '2px' },
+        fontFeatureSettings: '"tnum"',
+        borderRadius: 999,
+        color: on ? '#0b0b0f' : 'var(--halo-white)',
+        bgcolor: on ? '#fff' : 'rgba(255,255,255,0.08)',
+        transition: 'background-color 200ms ease, color 200ms ease, transform 160ms var(--ease-out)',
+        '&:hover': { bgcolor: on ? '#fff' : 'rgba(255,255,255,0.14)' },
+        '&:active': { transform: 'scale(0.94)' },
+        '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
       }}
     >
       {children}
@@ -92,17 +90,19 @@ function Opt({ on, onClick, children, label }: { on: boolean; onClick: () => voi
   );
 }
 
+const stepBtn = { bgcolor: 'rgba(255,255,255,0.08)', width: 40, height: 40, minWidth: 40, minHeight: 40, '&:hover': { bgcolor: 'rgba(255,255,255,0.14)' }, '& svg': { fontSize: 16 } } as const;
+
 function Stepper({ value, onChange, step, format, label }: { value: number; onChange: (v: number) => void; step: number; format: (v: number) => string; label: string }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <IconButton aria-label={`${label} down`} onClick={() => onChange(Number((value - step).toFixed(2)))} sx={{ borderRadius: 'var(--r)', boxShadow: pxFrame('var(--line)', 2), m: '2px' }}>
-        <RemoveIcon />
+      <IconButton aria-label={`${label} down`} onClick={() => onChange(Number((value - step).toFixed(2)))} sx={stepBtn}>
+        <Minus weight="bold" />
       </IconButton>
-      <Box sx={{ minWidth: 76, textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '1.15rem', fontWeight: 700 }} aria-live="polite">
+      <Box sx={{ minWidth: 76, textAlign: 'center', fontSize: '1.1rem', fontWeight: 650, fontFeatureSettings: '"tnum"' }} aria-live="polite">
         {format(value)}
       </Box>
-      <IconButton aria-label={`${label} up`} onClick={() => onChange(Number((value + step).toFixed(2)))} sx={{ borderRadius: 'var(--r)', boxShadow: pxFrame('var(--line)', 2), m: '2px' }}>
-        <AddIcon />
+      <IconButton aria-label={`${label} up`} onClick={() => onChange(Number((value + step).toFixed(2)))} sx={stepBtn}>
+        <Plus weight="bold" />
       </IconButton>
     </Box>
   );
@@ -113,7 +113,7 @@ function LabeledSlider({ label, value, min, max, step, onChange, format }: { lab
     <Box sx={{ display: 'grid', gridTemplateColumns: '92px 1fr 52px', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
       <Typography variant="body2" color="text.secondary">{label}</Typography>
       <Slider aria-label={label} size="small" value={value} min={min} max={max} step={step} onChange={(_, v) => onChange(v as number)} />
-      <Box sx={{ fontFamily: 'var(--font-display)', fontSize: '0.9rem', textAlign: 'right' }}>{format(value)}</Box>
+      <Box sx={{ fontSize: '0.9rem', fontWeight: 500, textAlign: 'right', fontFeatureSettings: '"tnum"' }}>{format(value)}</Box>
     </Box>
   );
 }
@@ -155,43 +155,54 @@ export default function PlayerSettings(props: PlayerSettingsProps) {
   const paperSx = {
     display: 'flex',
     flexDirection: 'column',
-    bgcolor: 'var(--panel-solid)',
-    backgroundImage: 'none',
   } as const;
+  const tabIndex = Math.max(0, tabs.findIndex((t) => t.id === current));
   const body = (
     <>
       {/* Header: the close button never scrolls away with the tabs */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, pr: 0.5, pt: 0.75, flexShrink: 0 }}>
-        <Typography variant="overline" sx={{ flex: 1, color: 'var(--radio-gold)' }}>Player settings</Typography>
-        <IconButton aria-label="Close player settings" onClick={onClose}>
-          <CloseIcon />
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2.25, pr: 1.25, pt: 1.5, pb: 1, flexShrink: 0 }}>
+        <Typography sx={{ flex: 1, fontWeight: 700, fontSize: '1.1rem', letterSpacing: '-0.02em' }}>Player settings</Typography>
+        <IconButton aria-label="Close player settings" onClick={onClose} sx={{ bgcolor: 'rgba(255,255,255,0.1)', width: 34, height: 34, minWidth: 34, minHeight: 34, '& svg': { fontSize: 15 } }}>
+          <X weight="bold" />
         </IconButton>
       </Box>
-      <Box role="tablist" aria-label="Player settings" sx={{ display: 'flex', gap: 0.25, px: 1, boxShadow: 'inset 0 -3px 0 0 var(--line)', overflowX: 'auto', flexShrink: 0, scrollbarWidth: 'none' }}>
-        {tabs.map((t) => (
-          <ButtonBase
-            key={t.id}
-            role="tab"
-            aria-selected={current === t.id}
-            onClick={() => onTab(t.id)}
+      {/* Segmented control; the selection slides between tabs */}
+      <Box sx={{ px: 1.5, pb: 0.5, flexShrink: 0 }}>
+        <Box
+          role="tablist"
+          aria-label="Player settings"
+          sx={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`, p: '3px', borderRadius: 999, bgcolor: 'rgba(118,118,128,0.24)' }}
+        >
+          <Box
+            aria-hidden
             sx={{
-              px: { xs: 1, sm: 1.25 },
-              height: 44,
-              flexShrink: 0,
-              fontFamily: 'var(--font-display)',
-              fontWeight: 600,
-              fontSize: '0.88rem',
-              letterSpacing: '-0.01em',
-              textTransform: 'none',
-              color: current === t.id ? 'var(--accent)' : 'var(--text-secondary)',
-              boxShadow: current === t.id ? 'inset 0 -3px 0 0 var(--accent)' : 'none',
-              '&:hover': { color: 'var(--halo-white)' },
-              '&.Mui-focusVisible': { outline: '3px solid var(--accent)', outlineOffset: '-3px' },
+              position: 'absolute', top: 3, bottom: 3, left: 3, width: `calc((100% - 6px) / ${tabs.length})`, borderRadius: 999,
+              bgcolor: 'rgba(255,255,255,0.22)', boxShadow: '0 3px 8px rgba(0,0,0,0.25), inset 0 0.5px 0 rgba(255,255,255,0.3)',
+              transform: `translateX(${tabIndex * 100}%)`, transition: 'transform 380ms var(--spring)',
             }}
-          >
-            {t.label}
-          </ButtonBase>
-        ))}
+          />
+          {tabs.map((t) => (
+            <ButtonBase
+              key={t.id}
+              role="tab"
+              aria-selected={current === t.id}
+              onClick={() => onTab(t.id)}
+              sx={{
+                position: 'relative',
+                height: 34,
+                borderRadius: 999,
+                fontWeight: 600,
+                fontSize: { xs: '0.78rem', sm: '0.84rem' },
+                color: current === t.id ? '#fff' : 'var(--text-secondary)',
+                transition: 'color 200ms ease',
+                '&:hover': { color: '#fff' },
+                '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: '-2px' },
+              }}
+            >
+              {t.label}
+            </ButtonBase>
+          ))}
+        </Box>
       </Box>
 
       <Box role="tabpanel" sx={{ p: 2, overflowY: 'auto', flex: 1, minHeight: 0, overscrollBehavior: 'contain' }}>
@@ -255,7 +266,7 @@ export default function PlayerSettings(props: PlayerSettingsProps) {
                 }}
               />
               {!isTv && (
-                <Button size="small" variant="outlined" startIcon={<UploadFileIcon />} onClick={() => fileRef.current?.click()} sx={{ mt: 1.25 }}>
+                <Button size="small" color="inherit" startIcon={<UploadSimple />} onClick={() => fileRef.current?.click()} sx={{ mt: 1.25, bgcolor: 'rgba(255,255,255,0.08)', '&:hover': { bgcolor: 'rgba(255,255,255,0.14)' } }}>
                   Load .srt / .vtt file
                 </Button>
               )}
@@ -278,7 +289,7 @@ export default function PlayerSettings(props: PlayerSettingsProps) {
                     aria-label={`Subtitle colour ${SUB_COLOR_NAMES[c] ?? c}`}
                     aria-pressed={prefs.subtitle.color === c}
                     onClick={() => onPrefs({ ...prefs, subtitle: { ...prefs.subtitle, color: c } })}
-                    sx={{ width: 26, height: 26, m: '3px', bgcolor: c, borderRadius: 'var(--r)', boxShadow: pxFrame(prefs.subtitle.color === c ? 'var(--accent)' : 'rgba(0,0,0,0.6)') }}
+                    sx={{ width: 28, height: 28, m: '4px', bgcolor: c, borderRadius: '50%', boxShadow: prefs.subtitle.color === c ? '0 0 0 2px #17171d, 0 0 0 4px #fff' : 'inset 0 0 0 1px rgba(0,0,0,0.25)' }}
                   />
                 ))}
               </Box>
@@ -419,7 +430,7 @@ export default function PlayerSettings(props: PlayerSettingsProps) {
             </Section>
             {video && !isTv && hasKeyboard && (
               <Section title="Keyboard">
-                <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 0.5, m: 0, fontSize: '0.85rem', '& dt': { fontFamily: 'var(--font-display)', color: 'var(--radio-gold)' }, '& dd': { m: 0, color: 'text.secondary' } }}>
+                <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 0.5, m: 0, fontSize: '0.85rem', '& dt': { fontWeight: 600, color: 'var(--halo-white)', fontFeatureSettings: '"tnum"' }, '& dd': { m: 0, color: 'text.secondary' } }}>
                   {[
                     ['Space / K', 'Play or pause'],
                     ['← → / J L', `Back / forward ${prefs.skip}s`],
@@ -460,7 +471,7 @@ export default function PlayerSettings(props: PlayerSettingsProps) {
         open={open}
         onClose={onClose}
         container={container}
-        slotProps={{ paper: { 'aria-label': 'Player settings', sx: { ...paperSx, width: 'min(420px, 62vw)', minWidth: 300 } } }}
+        slotProps={{ paper: { 'aria-label': 'Player settings', sx: { ...paperSx, width: 'min(420px, 62vw)', minWidth: 300 } }, backdrop: { sx: { bgcolor: 'rgba(0,0,0,0.2)' } } }}
       >
         {body}
       </Drawer>

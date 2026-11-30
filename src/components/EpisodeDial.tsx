@@ -1,12 +1,7 @@
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import PixelArt from './PixelArt';
-
-const LEFT_ARROW = ['....#', '...##', '..###', '.####', '#####', '.####', '..###', '...##', '....#'];
-const RIGHT_ARROW = LEFT_ARROW.map((row) => [...row].reverse().join(''));
-const AMBER = { '#': 'var(--radio-gold)' };
-const SPAN = 4;
+import { CaretLeft, CaretRight } from './icons';
 
 interface EpisodeDialProps {
   episode: number;
@@ -14,55 +9,37 @@ interface EpisodeDialProps {
   onNext: () => void;
 }
 
-/** Episode stepper styled as a radio tuner: the needle stays put, the scale moves. */
+/** Episode stepper for TV and for shows with no episode list: big number, two round buttons. */
 export default function EpisodeDial({ episode, onPrevious, onNext }: EpisodeDialProps) {
-  const marks = Array.from({ length: SPAN * 2 + 1 }, (_, i) => episode - SPAN + i);
   const arrow = {
-    width: { xs: 48, tv: 56 }, height: { xs: 48, tv: 56 },
-    border: '1px solid var(--border-subtle)', bgcolor: 'rgba(10, 10, 10, 0.6)',
-    '&:hover': { borderColor: 'var(--accent-glow)', bgcolor: 'rgba(var(--accent-rgb), 0.2)' },
-    '&:focus-visible': { outline: '3px solid var(--accent)', outlineOffset: '2px' },
+    width: { xs: 52, tv: 60 },
+    height: { xs: 52, tv: 60 },
+    bgcolor: 'rgba(255,255,255,0.1)',
+    '& svg': { fontSize: 22 },
+    '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
+    '&:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '3px' },
     '&.Mui-disabled': { opacity: 0.3 },
   };
 
   return (
-    <Box>
-      <Box
-        aria-hidden="true"
-        sx={{
-          position: 'relative', height: 56, mb: 1.5, borderRadius: 2, overflow: 'hidden', display: 'flex',
-          border: '1px solid var(--radio-gold-glow)', bgcolor: '#0d0a04',
-          boxShadow: 'inset 0 0 18px var(--radio-gold-glow)',
-        }}
-      >
-        {marks.map((n) => (
-          <Box key={n} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 0.5, opacity: n < 1 ? 0 : 1 - Math.abs(n - episode) * 0.16 }}>
-            <Box sx={{ width: 2, height: n % 5 === 0 ? 20 : 12, bgcolor: 'var(--radio-gold)' }} />
-            <Typography sx={{ mt: 'auto', mb: 0.5, fontFamily: '"Space Mono", monospace', fontSize: '0.7rem', color: 'var(--warm-cream)' }}>
-              {n}
-            </Typography>
-          </Box>
-        ))}
-        <Box sx={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 2, ml: '-1px', bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent)' }} />
-      </Box>
-
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-        <IconButton aria-label="Previous episode" onClick={onPrevious} disabled={episode <= 1} sx={arrow}>
-          <PixelArt rows={LEFT_ARROW} palette={AMBER} size={22} />
-        </IconButton>
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 1, py: 1, borderRadius: 999, bgcolor: 'rgba(255,255,255,0.05)' }}>
+      <IconButton aria-label="Previous episode" onClick={onPrevious} disabled={episode <= 1} sx={arrow}>
+        <CaretLeft weight="bold" />
+      </IconButton>
+      <Box sx={{ textAlign: 'center' }}>
+        <Typography variant="caption" sx={{ display: 'block', lineHeight: 1 }}>Episode</Typography>
         <Typography
-          variant="h4"
-          fontWeight={700}
+          key={episode}
           aria-live="polite"
           aria-label={`Episode ${episode}`}
-          sx={{ color: 'var(--radio-gold)', minWidth: 60, textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: { xs: '1.75rem', tv: '2.25rem' }, textShadow: '0 0 20px var(--radio-gold-glow)' }}
+          sx={{ fontWeight: 700, fontSize: { xs: '2rem', tv: '2.4rem' }, letterSpacing: '-0.03em', lineHeight: 1.1, fontFeatureSettings: '"tnum"', animation: 'rise-in 260ms var(--ease-out) both' }}
         >
           {episode}
         </Typography>
-        <IconButton aria-label="Next episode" onClick={onNext} sx={arrow}>
-          <PixelArt rows={RIGHT_ARROW} palette={AMBER} size={22} />
-        </IconButton>
       </Box>
+      <IconButton aria-label="Next episode" onClick={onNext} sx={arrow}>
+        <CaretRight weight="bold" />
+      </IconButton>
     </Box>
   );
 }

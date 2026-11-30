@@ -1,11 +1,11 @@
-import { pxFrame } from '../lib/pixel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 import Typography from '@mui/material/Typography';
-import MicIcon from '@mui/icons-material/Mic';
+import { Microphone } from './icons';
+import { innerButton } from '../lib/glass';
 import { isVoiceAvailable, startVoiceSession, voiceErrorMessage, type VoiceSession } from '../lib/voice';
 
 const MESSAGE_MS = 5000;
@@ -77,23 +77,24 @@ export default function VoiceSearchButton({ onText }: { onText: (text: string) =
         aria-label={listening ? 'Stop voice search' : 'Search by voice'}
         aria-pressed={listening}
         sx={{
+          ...innerButton,
           flexShrink: 0,
           width: 44,
           height: 44,
-          m: '3px',
-          bgcolor: listening ? 'rgba(var(--accent-rgb), 0.25)' : 'rgba(8, 7, 10, 0.75)',
-          color: listening ? 'var(--accent)' : 'var(--radio-gold)',
-          borderRadius: 'var(--r)', boxShadow: pxFrame(listening ? 'var(--accent)' : 'var(--line)'),
-          animation: listening ? 'heartbeat-pulse 1.4s ease-in-out infinite' : 'none',
-          '&:hover': { bgcolor: 'rgba(212, 175, 55, 0.12)' },
-          '&:focus-visible': { outline: '3px solid var(--accent)', outlineOffset: '2px' },
+          bgcolor: listening ? 'var(--accent)' : 'rgba(255,255,255,0.08)',
+          color: listening ? 'var(--on-accent)' : 'var(--halo-white)',
+          // A soft ring that breathes while it listens
+          boxShadow: listening ? '0 0 0 0 rgba(var(--accent-rgb), 0.5)' : 'none',
+          animation: listening ? 'mic-ring 1.4s ease-out infinite' : 'none',
+          '@keyframes mic-ring': { to: { boxShadow: '0 0 0 12px rgba(var(--accent-rgb), 0)' } },
+          '&:hover': { bgcolor: listening ? 'var(--accent)' : 'rgba(255,255,255,0.14)' },
           '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         }}
       >
-        <MicIcon />
+        <Microphone weight={listening ? 'fill' : 'regular'} />
       </IconButton>
       <Popper open={Boolean(status)} anchorEl={anchor} placement="bottom-end" sx={{ zIndex: 1300 }}>
-        <Paper sx={{ mt: 1.5, px: 2, py: 1, maxWidth: 'min(320px, 90vw)', borderRadius: 'var(--r)', boxShadow: pxFrame('var(--line-strong)') }}>
+        <Paper className="glass" sx={{ mt: 1.5, px: 2, py: 1.25, maxWidth: 'min(320px, 90vw)', borderRadius: '18px', bgcolor: 'transparent', animation: 'materialize 260ms var(--ease-out) both' }}>
           <Box role="status" aria-live="polite">
             <Typography variant="body2">{status}</Typography>
           </Box>

@@ -73,13 +73,13 @@ export default function UpdatePrompt() {
           </DialogContentText>
         )}
         {problem && (
-          <DialogContentText variant="body2" role="alert" sx={{ mt: 1.5, color: 'var(--radio-gold)', wordBreak: 'break-all' }}>
+          <DialogContentText variant="body2" role="alert" sx={{ mt: 1.5, color: '#FF9F0A', wordBreak: 'break-all' }}>
             {problem}
           </DialogContentText>
         )}
       </DialogContent>
       <DialogActions onKeyDown={moveFocus}>
-        <Button onClick={later}>Later</Button>
+        <Button variant="outlined" onClick={later}>Later</Button>
         <Button variant="contained" onClick={updateNow} autoFocus>
           Update now
         </Button>

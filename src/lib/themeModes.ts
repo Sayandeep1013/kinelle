@@ -2,29 +2,19 @@
  * Kinelle — Era theme modes
  *
  * 8 original moods (noir, neon, ember, rain, radio, cathedral...). Each mode remaps the UI accent family and the
- * MoltenMetal background uniforms. Single source of truth: the provider
- * writes these to CSS custom properties on <html> AND feeds MoltenMetal
- * props directly (the shader needs real hex values, not var()).
+ * ambient background colours. Single source of truth: the provider
+ * writes these to CSS custom properties on <html> (--molten-c1..c3 tint the
+ * ambient light in styles/liquid.css; the name is kept from the old shader).
  *
  * Background contract (see MEMORY_THEME.md): backgrounds stay dark
  * (≤~30% luminance) and hue-offset from the accent; the vivid accent
  * only appears in the shader as thin hot-core veins (c3).
  */
 
-import monochromeIcon from '../icons/monochrome.svg';
-import neontokyoIcon from '../icons/neontokyo.svg';
-import emberIcon from '../icons/ember.svg';
-import voltageIcon from '../icons/voltage.svg';
-import rainfallIcon from '../icons/rainfall.svg';
-import midnightIcon from '../icons/midnight.svg';
-import daybreakIcon from '../icons/daybreak.svg';
-import cathedralIcon from '../icons/cathedral.svg';
 
 export interface EraMode {
   id: string;
   label: string;
-  /** Pixel-art tile shown in the Settings era picker */
-  icon: string;
   /** Main UI accent (buttons, glows, borders, focus rings) */
   accent: string;
   /** Darker accent shade — gradient partner for primary buttons */
@@ -35,7 +25,7 @@ export interface EraMode {
   buttonFrom: string;
   /** Text on primary buttons; readable (4.5:1) on both gradient ends */
   onAccent: string;
-  /** MoltenMetal background uniforms */
+  /** Ambient background colours: c1 base, c2 glow, c3 highlight (speed and opacity are unused here) */
   molten: {
     c1: string;
     c2: string;
@@ -51,7 +41,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'monochrome',
     label: 'Monochrome',
-    icon: monochromeIcon,
     accent: '#FAFAFA',
     accentDeep: '#B8BCC0',
     accentRgb: '250, 250, 250',
@@ -63,7 +52,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'neontokyo',
     label: 'Neon Tokyo',
-    icon: neontokyoIcon,
     accent: '#39FF14',
     accentDeep: '#17A038',
     accentRgb: '57, 255, 20',
@@ -75,7 +63,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'ember',
     label: 'Ember',
-    icon: emberIcon,
     accent: '#F2C230',
     accentDeep: '#C79A10',
     accentRgb: '242, 194, 48',
@@ -87,7 +74,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'voltage',
     label: 'Voltage',
-    icon: voltageIcon,
     accent: '#FF2233',
     accentDeep: '#C40E1E',
     accentRgb: '255, 34, 51',
@@ -99,7 +85,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'rainfall',
     label: 'Rainfall',
-    icon: rainfallIcon,
     accent: '#C4622B',
     accentDeep: '#9A4A1E',
     accentRgb: '196, 98, 43',
@@ -111,7 +96,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'midnight',
     label: 'Midnight',
-    icon: midnightIcon,
     accent: '#FF1E3C',
     accentDeep: '#D72638',
     accentRgb: '255, 30, 60',
@@ -123,7 +107,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'daybreak',
     label: 'Daybreak Radio',
-    icon: daybreakIcon,
     accent: '#A8E4FF',
     accentDeep: '#6FB6DC',
     accentRgb: '168, 228, 255',
@@ -135,7 +118,6 @@ export const ERA_MODES: EraMode[] = [
   {
     id: 'cathedral',
     label: 'Cathedral',
-    icon: cathedralIcon,
     accent: '#C9A227',
     accentDeep: '#9A7A18',
     accentRgb: '201, 162, 39',

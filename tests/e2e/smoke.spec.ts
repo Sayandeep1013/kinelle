@@ -38,7 +38,7 @@ async function openAntMan(page: Page) {
   await input.press('Enter');
   const card = page.locator('.MuiCard-root', { hasText: 'Ant-Man' });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('MOVIE');
+  await expect(card).toContainText(/movie/i);
   await card.locator('button').first().click();
   await expect(page).toHaveURL(/\/detail\/movie\/102899/);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -198,7 +198,8 @@ test('detail screen shows synopsis, cast and a trailer', async ({ page }) => {
   await page.goto('/detail/movie/102899?title=Ant-Man&imdb=tt0478970&tmdb=102899');
   await expect(page.getByRole('heading', { name: 'Ant-Man' })).toBeVisible();
   await expect(page.getByText('A thief shrinks.')).toBeVisible();
-  await expect(page.getByText('2015 · 117 min · IMDb 7.2')).toBeVisible();
+  await expect(page.getByText('2015 · 117 min')).toBeVisible();
+  await expect(page.getByText('7.2')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Cast' }).getByRole('listitem')).toHaveCount(2);
   await page.getByRole('button', { name: 'Trailer' }).click();
   await expect(page.locator('iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/cx3joJnXydc/);
@@ -240,12 +241,12 @@ test('TV episode dial steps through episodes', async ({ page }) => {
   await expect(page.getByLabel('Episode 2')).toBeVisible();
 });
 
-test('a nothing-found search shows static', async ({ page }) => {
+test('a nothing-found search says so and offers a way on', async ({ page }) => {
   await page.route('https://imdb.iamidiotareyoutoo.com/**', (route) =>
     route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { ok: true, description: [] } }));
   await page.goto('/?q=zzzz');
-  await expect(page.getByText('No signal found')).toBeVisible();
-  await expect(page.getByTestId('static-noise')).toBeVisible();
+  await expect(page.getByText('No matches for')).toBeVisible();
+  await expect(page.getByTestId('no-results')).toBeVisible();
 });
 
 test('opened titles show under Recently opened even without progress, and My List keeps saves', async ({ page }) => {

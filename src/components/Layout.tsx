@@ -1,105 +1,89 @@
-import { Outlet, Link as RouterLink, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { useCallback, useRef, useState } from 'react';
-import AppBar from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
+import { Outlet, Link as RouterLink, useLocation, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
-import TextField from '@mui/material/TextField';
-import InputAdornment from '@mui/material/InputAdornment';
-import IconButton from '@mui/material/IconButton';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import SearchIcon from '@mui/icons-material/Search';
 import { isAndroidTV } from '../lib/platform';
-import { pxFrame } from '../lib/pixel';
-import VoiceSearchButton from './VoiceSearchButton';
-import MoltenMetal from './MoltenMetal/MoltenMetal';
-import PixelIcon, { type PixelIconName } from './PixelIcons';
-import { useThemeMode } from './ThemeModeProvider';
+import { glassSurface } from '../lib/glass';
+import SearchField, { TvSearchField } from './SearchField';
+import BrandMark from './BrandMark';
+import { GearSix, MagnifyingGlass, MonitorPlay } from './icons';
 import { useTvGridNav } from '../hooks/useTvGridNav';
+import { useSmoothNavigate } from '../hooks/useSmoothNavigate';
 
-// Module-level: matchMedia never changes mid-session for this preference
-const prefersReducedMotion = typeof window !== 'undefined'
-  && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const NAV: { to: string; label: string; icon: PixelIconName; match: (path: string) => boolean }[] = [
-  { to: '/', label: 'Search', icon: 'search', match: (p) => p === '/' || p.startsWith('/detail') },
-  { to: '/continue', label: 'Watching', icon: 'watching', match: (p) => p.startsWith('/continue') },
-  { to: '/settings', label: 'Settings', icon: 'settings', match: (p) => p.startsWith('/settings') },
+const NAV = [
+  { to: '/', label: 'Search', Icon: MagnifyingGlass, on: 'bold' as const, match: (p: string) => p === '/' || p.startsWith('/detail') },
+  { to: '/continue', label: 'Watching', Icon: MonitorPlay, on: 'fill' as const, match: (p: string) => p.startsWith('/continue') },
+  { to: '/settings', label: 'Settings', Icon: GearSix, on: 'fill' as const, match: (p: string) => p.startsWith('/settings') },
 ];
 
-/** Bottom dock height on phones and TV (safe area comes on top) */
-const DOCK_H = 64;
+/** Floating tab bar height on phones (safe area and margin come on top) */
+const TAB_H = 62;
+
+/** The tab bar shrinks while reading down a page and comes back on the way up, like iOS 26 */
+function useScrollMinimize(enabled: boolean) {
+  const [min, setMin] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let last = window.scrollY;
+    let frame = 0;
+    const on = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        if (Math.abs(y - last) < 8) return;
+        setMin(y > last && y > 120);
+        last = y;
+      });
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', on);
+      cancelAnimationFrame(frame);
+    };
+  }, [enabled]);
+  return enabled && min;
+}
 
 export default function Layout() {
-  const { mode } = useThemeMode();
-  const navigate = useNavigate();
+  const go = useSmoothNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const bottomNavRef = useRef<HTMLElement>(null);
   const isTV = isAndroidTV();
   const wide = useMediaQuery('(min-width: 900px)');
-  // A phone on its side: header and bottom bar would take a third of the height
+  // A phone on its side: a bottom bar would take a third of the height
   const short = useMediaQuery('(max-height: 500px) and (min-width: 560px)');
   // TV keeps the bottom dock: the D-pad handler moves between page and dock
   const topNav = (wide || short) && !isTV;
+  const minimized = useScrollMinimize(!topNav && !isTV);
 
   useTvGridNav(isTV, containerRef, bottomNavRef);
 
-  const [tvInputValue, setTvInputValue] = useState(currentQuery());
+  const query = searchParams.get('q') || '';
 
-  function currentQuery() {
-    return searchParams.get('q') || '';
-  }
-
-  const doSearch = useCallback((value: string) => {
-    if (value.trim()) {
-      if (location.pathname !== '/') {
-        navigate(`/?q=${encodeURIComponent(value.trim())}`);
-      } else {
-        setSearchParams({ q: value.trim() });
+  const doSearch = useCallback(
+    (value: string) => {
+      if (value.trim()) {
+        if (location.pathname !== '/') go(`/?q=${encodeURIComponent(value.trim())}`);
+        else setSearchParams({ q: value.trim() });
+      } else if (location.pathname === '/') {
+        setSearchParams({});
       }
-    } else if (location.pathname === '/') {
-      setSearchParams({});
-    }
-  }, [navigate, location.pathname, setSearchParams]);
+    },
+    [go, location.pathname, setSearchParams],
+  );
 
-  // TV: submit on button click or Enter key (no auto-search: the on-screen keyboard is slow)
-  const handleTvSubmit = useCallback(() => {
-    doSearch(tvInputValue);
-  }, [doSearch, tvInputValue]);
+  const activeIndex = NAV.findIndex((n) => n.match(location.pathname));
+  const navClick = (to: string) => (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    if (location.pathname + location.search !== to) go(to);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  const handleTvKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleTvSubmit();
-    }
-  }, [handleTvSubmit]);
-
-  // Phone and desktop: search once typing pauses (1s, so a phone keyboard
-  // doesn't fire mid-word); Enter searches straight away
-  const handleSearchChange = useCallback((value: string) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => doSearch(value), 1000);
-  }, [doSearch]);
-
-  const handleEnter = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter') return;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    doSearch((e.target as HTMLInputElement).value);
-    (e.target as HTMLInputElement).blur();
-  }, [doSearch]);
-
-  // Voice: show what was heard in the box and search straight away
-  const handleVoiceText = useCallback((text: string) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    setTvInputValue(text);
-    if (inputRef.current && !isTV) inputRef.current.value = text;
-    doSearch(text);
-  }, [doSearch, isTV]);
-
-  const navItems = NAV.map((item) => ({ ...item, active: item.match(location.pathname) }));
+  const searchField = isTV ? <TvSearchField key={location.key} query={query} onSearch={doSearch} /> : <SearchField key={location.key} query={query} onSearch={doSearch} />;
 
   return (
     <Box
@@ -109,242 +93,182 @@ export default function Layout() {
         flexDirection: 'column',
         minHeight: '100vh',
         position: 'relative',
-        '--nav-h': topNav ? '0px' : `calc(${DOCK_H}px + env(safe-area-inset-bottom, 0px))`,
+        '--nav-h': topNav ? '0px' : `calc(${TAB_H + 14}px + env(safe-area-inset-bottom, 0px))`,
       }}
     >
-      {/* Global animated background — always present behind every Layout page.
-          Colors are era-mode driven (see lib/themeModes.ts): dark base, accent
-          only as hot-core veins so it never competes with foreground accents. */}
-      <Box sx={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none', background: mode.bgFallback }}>
-        <MoltenMetal
-          key={mode.id}
-          color1={mode.molten.c1}
-          color2={mode.molten.c2}
-          color3={mode.molten.c3}
-          speed={prefersReducedMotion ? 0 : mode.molten.speed}
-          scale={3}
-          detail={prefersReducedMotion ? 1 : 3}
-          glow={1.6}
-          coreSize={0.1}
-          swirl={1.4}
-          fold={-0.22}
-          blackPoint={0.05}
-          brightness={1.45}
-          opacity={mode.molten.opacity}
-          grain={false}
-          mouseInteraction={!prefersReducedMotion}
-        />
-      </Box>
+      <div className="ambient" aria-hidden="true">
+        <div className="ambient-grain" />
+      </div>
 
-      {/* VHS scanline texture — sits above bg, below content (z 0 vs z 1) */}
-      <Box className="vhs-scanlines" sx={{ position: 'fixed', inset: 0, zIndex: 0 }} />
+      {/* Scroll edge: content softens as it slides under the bar */}
+      <Box
+        aria-hidden
+        sx={{
+          position: 'fixed', top: 0, left: 0, right: 0, height: 'calc(96px + env(safe-area-inset-top, 0px))', zIndex: 1099, pointerEvents: 'none',
+          background: 'linear-gradient(180deg, rgba(6,6,9,0.55) 0%, rgba(6,6,9,0.25) 50%, transparent)',
+        }}
+      />
 
-      <AppBar position="sticky" elevation={0}>
-        <Toolbar
+      <Box
+        component="header"
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 1100,
+          pt: 'calc(10px + env(safe-area-inset-top, 0px))',
+          pb: 1,
+          pl: 'calc(12px + env(safe-area-inset-left, 0px))',
+          pr: 'calc(12px + env(safe-area-inset-right, 0px))',
+        }}
+      >
+        <Box
+          className="liquid"
           sx={{
-            maxWidth: 1600,
+            ...glassSurface,
+            maxWidth: 1240,
             mx: 'auto',
-            width: '100%',
-            gap: { xs: 1, sm: 2 },
-            minHeight: short ? 52 : { xs: 60, sm: 68 },
-            px: { xs: 1.5, sm: 3 },
-            pl: { xs: 'calc(12px + env(safe-area-inset-left, 0px))', sm: 3 },
-            pr: { xs: 'calc(12px + env(safe-area-inset-right, 0px))', sm: 3 },
+            display: 'flex',
+            alignItems: 'center',
+            gap: { xs: 1, sm: 1.5 },
+            height: short ? 54 : 60,
+            pl: 1,
+            pr: 1,
+            borderRadius: 999,
           }}
         >
           <Box
             component={RouterLink}
             to="/"
+            onClick={navClick('/')}
             aria-label="Kinelle home"
             sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              minHeight: 44,
-              minWidth: 44,
-              justifyContent: 'center',
-              flexShrink: 0,
-              textDecoration: 'none',
-              color: 'var(--accent)',
-              '&:hover .wordmark': { textShadow: '0 0 16px var(--accent-glow)' },
+              display: 'flex', alignItems: 'center', gap: 1, height: 44, pl: 0.5, pr: { xs: 0.5, sm: 1 }, flexShrink: 0, borderRadius: 999,
+              textDecoration: 'none', color: 'var(--halo-white)', transition: 'transform 160ms var(--ease-out)', '&:active': { transform: 'scale(0.95)' },
             }}
           >
-            <PixelIcon name="mark" size={26} />
-            <Box
-              component="span"
-              className="wordmark"
-              sx={{
-                display: { xs: 'none', sm: 'inline' },
-                fontFamily: 'var(--font-display)',
-                fontWeight: 700,
-                fontSize: { sm: '1.45rem', tv: '1.6rem' },
-                letterSpacing: '-0.01em',
-                textTransform: 'none',
-                lineHeight: 1,
-                background: 'linear-gradient(90deg, var(--halo-white), var(--radio-gold) 65%)',
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                transition: 'text-shadow 0.2s ease',
-              }}
-            >
+            <BrandMark size={34} />
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' }, fontWeight: 700, fontSize: '1.2rem', letterSpacing: '-0.03em' }}>
               Kinelle
             </Box>
           </Box>
 
-          <Box sx={{ flex: 1, minWidth: 0, maxWidth: { xs: 'none', md: 560, tv: 760 }, mx: { md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
+          <Box sx={{ flex: 1, minWidth: 0, maxWidth: { md: 520, tv: 760 }, mx: { md: 'auto' }, display: 'flex', gap: 0.75, alignItems: 'center' }}>
             {/* On TV the mic sits before the field: focusing the field opens the
                 on-screen keyboard, which takes over the D-pad */}
-            {isTV && <VoiceSearchButton onText={handleVoiceText} />}
-            <TextField
-              fullWidth
-              size="small"
-              inputRef={inputRef}
-              key={location.key}
-              defaultValue={isTV ? undefined : currentQuery()}
-              value={isTV ? tvInputValue : undefined}
-              onChange={(e) => (isTV ? setTvInputValue(e.target.value) : handleSearchChange(e.target.value))}
-              onKeyDown={isTV ? handleTvKeyDown : handleEnter}
-              placeholder="Search the night..."
-              autoComplete="off"
-              slotProps={{
-                htmlInput: { 'aria-label': 'Search movies and shows', enterKeyHint: 'search' },
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PixelIcon name="search" size={18} color="var(--radio-gold)" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
-              sx={{
-                m: '3px',
-                '& input': { caretColor: 'var(--accent)', py: '11px' },
-              }}
-            />
-            {!isTV && <VoiceSearchButton onText={handleVoiceText} />}
-            {isTV && (
-              <IconButton
-                aria-label="Search"
-                onClick={handleTvSubmit}
-                sx={{ m: '3px', bgcolor: 'rgba(8, 7, 10, 0.75)', color: 'var(--radio-gold)', borderRadius: 'var(--r)', boxShadow: pxFrame('var(--line)'), width: 44, height: 44 }}
-              >
-                <SearchIcon />
-              </IconButton>
-            )}
+            {searchField}
           </Box>
 
           {topNav && (
-            <Box component="nav" aria-label="Main" sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
-              {navItems.map((item) => (
+            <Box
+              component="nav"
+              aria-label="Main"
+              sx={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${NAV.length}, 1fr)`, flexShrink: 0, p: '4px', borderRadius: 999, bgcolor: 'rgba(255,255,255,0.06)' }}
+            >
+              {/* The selection pill slides between tabs */}
+              {activeIndex >= 0 && (
                 <Box
-                  key={item.to}
-                  component={RouterLink}
-                  to={item.to}
-                  aria-current={item.active ? 'page' : undefined}
+                  aria-hidden
                   sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1,
-                    px: short ? 1.25 : 1.75,
-                    height: 44,
-                    textDecoration: 'none',
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: 600,
-                    fontSize: '0.98rem',
-                    letterSpacing: '-0.01em',
-                    textTransform: 'none',
-                    color: item.active ? 'var(--accent)' : 'var(--text-secondary)',
-                    bgcolor: item.active ? 'var(--accent-dim)' : 'transparent',
-                    borderRadius: 999,
-                    boxShadow: item.active ? '0 0 0 1px rgba(var(--accent-rgb), 0.35)' : 'none',
-                    transition: 'color 0.15s ease, background-color 0.15s ease',
-                    '&:hover': { color: item.active ? 'var(--accent)' : 'var(--halo-white)', bgcolor: item.active ? 'var(--accent-dim)' : 'rgba(255,255,255,0.05)' },
+                    position: 'absolute', top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${NAV.length})`, borderRadius: 999,
+                    bgcolor: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)',
+                    transform: `translateX(${activeIndex * 100}%)`, transition: 'transform 420ms var(--spring)',
                   }}
-                >
-                  <PixelIcon name={item.icon} size={18} />
-                  {item.label}
-                </Box>
-              ))}
+                />
+              )}
+              {NAV.map((item, i) => {
+                const active = i === activeIndex;
+                return (
+                  <Box
+                    key={item.to}
+                    component={RouterLink}
+                    to={item.to}
+                    onClick={navClick(item.to)}
+                    aria-current={active ? 'page' : undefined}
+                    sx={{
+                      position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.75, height: short ? 38 : 42, px: short ? 1.5 : 2,
+                      minWidth: short ? 0 : 118, borderRadius: 999, textDecoration: 'none', fontWeight: 600, fontSize: '0.92rem', letterSpacing: '-0.01em',
+                      color: active ? 'var(--halo-white)' : 'var(--text-secondary)', transition: 'color 200ms ease',
+                      '& svg': { fontSize: 19, color: active ? 'var(--accent)' : 'inherit', transition: 'color 200ms ease' },
+                      '&:hover': { color: 'var(--halo-white)' },
+                      '&:focus-visible': { outlineOffset: -2 },
+                    }}
+                  >
+                    <item.Icon weight={active ? item.on : 'regular'} />
+                    {item.label}
+                  </Box>
+                );
+              })}
             </Box>
           )}
-        </Toolbar>
-      </AppBar>
+        </Box>
+      </Box>
 
-      <Box component="main" sx={{ flex: 1, pb: 'calc(var(--nav-h) + 24px)', position: 'relative', zIndex: 1 }}>
+      <Box component="main" sx={{ flex: 1, pb: 'calc(var(--nav-h) + 28px)', position: 'relative', zIndex: 1 }}>
         <Outlet />
       </Box>
 
       {!topNav && (
-        <Box
-          ref={bottomNavRef}
-          component="nav"
-          aria-label="Main"
-          sx={{
-            position: 'fixed',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 1000,
-            height: 'var(--nav-h)',
-            pb: 'env(safe-area-inset-bottom, 0px)',
-            display: 'flex',
-            justifyContent: 'center',
-            bgcolor: 'rgba(6, 5, 8, 0.92)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            boxShadow: '0 -3px 0 0 var(--line)',
-          }}
-        >
-          <Box sx={{ display: 'flex', width: '100%', maxWidth: 560 }}>
-            {navItems.map((item) => (
+        <>
+          {/* Bottom scroll edge */}
+          <Box aria-hidden sx={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: 'calc(110px + env(safe-area-inset-bottom, 0px))', zIndex: 999, pointerEvents: 'none', background: 'linear-gradient(0deg, rgba(6,6,9,0.6), transparent)' }} />
+          <Box
+            ref={bottomNavRef}
+            className="liquid"
+            component="nav"
+            aria-label="Main"
+            sx={{
+              ...glassSurface,
+              position: 'fixed',
+              zIndex: 1000,
+              left: '50%',
+              bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))',
+              width: isTV ? 'min(560px, calc(100% - 32px))' : 'min(420px, calc(100% - 32px))',
+              height: TAB_H,
+              p: '5px',
+              borderRadius: 999,
+              display: 'grid',
+              gridTemplateColumns: `repeat(${NAV.length}, 1fr)`,
+              transform: minimized ? 'translateX(-50%) scale(0.86) translateY(8px)' : 'translateX(-50%)',
+              transformOrigin: 'bottom center',
+              transition: 'transform 450ms var(--spring)',
+            }}
+          >
+            {activeIndex >= 0 && (
               <Box
-                key={item.to}
-                component={RouterLink}
-                to={item.to}
-                tabIndex={0}
-                aria-current={item.active ? 'page' : undefined}
+                aria-hidden
                 sx={{
-                  flex: 1,
-                  position: 'relative',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 0.5,
-                  height: DOCK_H,
-                  textDecoration: 'none',
-                  color: item.active ? 'var(--accent)' : '#8a8790',
-                  fontFamily: 'var(--font-display)',
-                  fontWeight: 600,
-                  fontSize: '0.78rem',
-                  letterSpacing: '-0.01em',
-                  textTransform: 'none',
-                  transition: 'color 0.15s ease',
-                  // Active: a pixel bar above the icon, and a glow
-                  '&::before': {
-                    content: '""',
-                    position: 'absolute',
-                    top: 0,
-                    left: '50%',
-                    width: item.active ? 30 : 0,
-                    height: 3,
-                    ml: '-15px',
-                    bgcolor: 'var(--accent)',
-                    boxShadow: '0 0 12px var(--accent-glow)',
-                    transition: 'width 0.15s steps(3)',
-                  },
-                  '& svg': { filter: item.active ? 'drop-shadow(0 0 6px var(--accent-glow))' : 'none' },
-                  '&:hover': { color: item.active ? 'var(--accent)' : 'var(--halo-white)' },
-                  '&:focus-visible': { outline: '3px solid var(--accent)', outlineOffset: '-6px' },
+                  position: 'absolute', top: 5, bottom: 5, left: 5, width: `calc((100% - 10px) / ${NAV.length})`, borderRadius: 999,
+                  bgcolor: 'rgba(255,255,255,0.13)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16)',
+                  transform: `translateX(${activeIndex * 100}%)`, transition: 'transform 450ms var(--spring)',
                 }}
-              >
-                <PixelIcon name={item.icon} size={22} />
-                {item.label}
-              </Box>
-            ))}
+              />
+            )}
+            {NAV.map((item, i) => {
+              const active = i === activeIndex;
+              return (
+                <Box
+                  key={item.to}
+                  component={RouterLink}
+                  to={item.to}
+                  onClick={navClick(item.to)}
+                  tabIndex={0}
+                  aria-current={active ? 'page' : undefined}
+                  sx={{
+                    position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px',
+                    borderRadius: 999, textDecoration: 'none', fontWeight: 600, fontSize: '0.7rem', letterSpacing: '0',
+                    color: active ? 'var(--accent)' : 'var(--text-secondary)', transition: 'color 200ms ease, transform 160ms var(--ease-out)',
+                    '& svg': { fontSize: 25 },
+                    '&:active': { transform: 'scale(0.92)' },
+                    '&:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '-2px' },
+                  }}
+                >
+                  <item.Icon weight={active ? item.on : 'regular'} />
+                  {item.label}
+                </Box>
+              );
+            })}
           </Box>
-        </Box>
+        </>
       )}
     </Box>
   );

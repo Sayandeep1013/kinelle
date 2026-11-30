@@ -1,53 +1,84 @@
 import { useEffect, useState, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
-import Skeleton from '@mui/material/Skeleton';
-import Card from '@mui/material/Card';
-import StaticNoise from '../components/StaticNoise';
-import StickerEgg from '../components/StickerEgg';
-import PixelIcon from '../components/PixelIcons';
+import Button from '@mui/material/Button';
+import ButtonBase from '@mui/material/ButtonBase';
+import LinearProgress from '@mui/material/LinearProgress';
 import PosterCard, { PosterTag } from '../components/PosterCard';
+import { PosterBone } from '../components/PageSkeleton';
+import { POSTER_GRID } from '../lib/glass';
+import EmptyState from '../components/EmptyState';
+import BrandMark from '../components/BrandMark';
 import { Rail, RailItem } from '../components/TitleRow';
-import { useIMDbSearch } from '../hooks/useIMDbSearch';
+import { ArrowClockwise, ClockCounterClockwise, MagnifyingGlass, WifiSlash } from '../components/icons';
+import { useIMDbSearch, peekSearch } from '../hooks/useIMDbSearch';
 import { useJustWatch } from '../hooks/useJustWatch';
 import { useLibrary } from '../hooks/useLibrary';
+import { useSmoothNavigate } from '../hooks/useSmoothNavigate';
 import { getTmdbIdFromCinemeta } from '../lib/cinemeta';
 import { continueLink, imdbFor } from '../lib/continueWatching';
 import { posterFor, titleQuery, type SavedTitle } from '../lib/library';
-import { pxFrame } from '../lib/pixel';
+import { loadRecentSearches, rememberSearch } from '../lib/recentSearches';
 import type { SearchResult, JustWatchTitle } from '../types/api';
 
-const GRID = {
-  display: 'grid',
-  gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(160px, 1fr))', lg: 'repeat(auto-fill, minmax(176px, 1fr))' },
-  gap: { xs: 1.5, sm: 2.25 },
-} as const;
+/** Streaming info already fetched, kept across visits so Back shows badges at once */
+const infoCache = new Map<string, JustWatchTitle>();
 
 function Rating({ info }: { info?: JustWatchTitle }) {
   if (!info?.tomatoMeter) return null;
   return (
-    <Box
-      component="span"
-      title="Rotten Tomatoes"
-      sx={{
-        px: 0.5, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.72rem', lineHeight: '16px', color: '#000',
-        bgcolor: info.tomatoCertifiedFresh ? '#fa320a' : '#ffd000', borderRadius: 'var(--r)', boxShadow: pxFrame('rgba(0,0,0,0.5)', 1),
-      }}
-    >
+    <Box component="span" title="Rotten Tomatoes" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, fontWeight: 600, color: 'var(--halo-white)' }}>
+      <Box component="span" aria-hidden sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: info.tomatoCertifiedFresh ? '#FF453A' : info.tomatoMeter >= 60 ? '#FF9F0A' : '#8E8E93' }} />
       {info.tomatoMeter}%
     </Box>
   );
 }
 
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 5) return 'Up late';
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/** Capsule chips that run a search */
+function QueryChips({ items, onPick }: { items: string[]; onPick: (q: string) => void }) {
+  if (!items.length) return null;
+  return (
+    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+      {items.map((q) => (
+        <ButtonBase
+          key={q}
+          onClick={() => onPick(q)}
+          sx={{
+            gap: 0.75, height: 36, px: 1.5, borderRadius: 999, fontSize: '0.88rem', fontWeight: 500, color: 'var(--halo-white)',
+            bgcolor: 'rgba(255,255,255,0.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.06)',
+            transition: 'background-color 160ms ease, transform 160ms var(--ease-out)',
+            '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
+            '&:active': { transform: 'scale(0.95)' },
+            '& svg': { color: 'var(--text-secondary)', fontSize: 15 },
+            '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: 2 },
+          }}
+        >
+          <ClockCounterClockwise />
+          {q}
+        </ButtonBase>
+      ))}
+    </Box>
+  );
+}
+
 export default function SearchPage() {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const { setQuery, results, loading } = useIMDbSearch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const go = useSmoothNavigate();
+  const { setQuery, results, resultsFor, loading, error, search } = useIMDbSearch();
   const { fetchStreamingInfo } = useJustWatch();
   const [resolvingId, setResolvingId] = useState<string | null>(null);
-  const [streamingInfo, setStreamingInfo] = useState<Map<string, JustWatchTitle>>(new Map());
+  const [streamingInfo, setStreamingInfo] = useState<Map<string, JustWatchTitle>>(() => new Map(infoCache));
   const { continuing, recent, myList } = useLibrary();
+  const [recentQueries] = useState(loadRecentSearches);
 
   const urlQuery = searchParams.get('q') || '';
 
@@ -55,22 +86,31 @@ export default function SearchPage() {
     setQuery(urlQuery);
   }, [urlQuery, setQuery]);
 
+  // What to draw: this query's results, else ones remembered for it, else
+  // the previous query's results (dimmed) while the new ones arrive
+  const fresh = resultsFor === urlQuery;
+  const shown = fresh ? results : peekSearch(urlQuery) ?? results;
+  const pending = !fresh && !peekSearch(urlQuery);
+  const settled = fresh && !loading;
+
   useEffect(() => {
-    results.forEach(async (result) => {
-      if (!streamingInfo.has(result.imdbId)) {
-        try {
-          const info = await fetchStreamingInfo(result.title, result.imdbId);
-          if (info) {
-            setStreamingInfo((prev) => new Map(prev).set(result.imdbId, info));
-          }
-        } catch {
-          // fetchStreamingInfo handles its own errors internally, this catches any unexpected failure
+    if (settled && results.length) rememberSearch(urlQuery);
+  }, [settled, results.length, urlQuery]);
+
+  useEffect(() => {
+    shown.forEach(async (result) => {
+      if (infoCache.has(result.imdbId)) return;
+      try {
+        const info = await fetchStreamingInfo(result.title, result.imdbId);
+        if (info) {
+          infoCache.set(result.imdbId, info);
+          setStreamingInfo((prev) => new Map(prev).set(result.imdbId, info));
         }
+      } catch {
+        // fetchStreamingInfo handles its own errors internally, this catches any unexpected failure
       }
     });
-  // streamingInfo is only read to skip lookups already done; depending on it would re-run per result
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results, fetchStreamingInfo]);
+  }, [shown, fetchStreamingInfo]);
 
   const handleCardClick = async (result: SearchResult) => {
     setResolvingId(result.imdbId);
@@ -86,62 +126,52 @@ export default function SearchPage() {
       params.set('title', result.title);
       if (imdbId) params.set('imdb', imdbId);
       if (tmdbId) params.set('tmdb', tmdbId);
-      // The detail screen first; its Play button opens the player with the same ids
-      navigate(`/detail/${isTv ? 'tv' : 'movie'}/${tmdbId || imdbId}?${params.toString()}`);
+      // The detail screen first; its Play button opens the player with the same ids.
+      // The poster we already have goes along, so the detail page shows it at once.
+      go(`/detail/${isTv ? 'tv' : 'movie'}/${tmdbId || imdbId}?${params.toString()}`, { state: { poster: result.poster } });
     } finally {
       setResolvingId(null);
     }
   };
 
-  const sortedResults = useMemo(() => [...results].sort((a, b) => (b.rank || 0) - (a.rank || 0)), [results]);
-  const openDetail = (t: SavedTitle) => navigate(`/detail/${t.type}/${t.id}?${titleQuery(t)}`);
+  const sortedResults = useMemo(() => [...shown].sort((a, b) => (b.rank || 0) - (a.rank || 0)), [shown]);
+  const openDetail = (t: SavedTitle) => go(`/detail/${t.type}/${t.id}?${titleQuery(t)}`, { state: { poster: posterFor(t.imdb) } });
+  const runQuery = (q: string) => setSearchParams({ q });
 
   if (!urlQuery) {
     const hasLibrary = continuing.length > 0 || recent.length > 0 || myList.length > 0;
     return (
       <Box sx={{ position: 'relative', zIndex: 1, maxWidth: 1600, mx: 'auto', px: { xs: 2, sm: 3 } }}>
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            minHeight: hasLibrary ? { xs: '34vh', md: '38vh' } : '64vh',
-            py: { xs: 4, md: 6 },
-            // A phone on its side: a slim hero, so the rows show without scrolling
-            '@media (max-height: 500px)': { minHeight: 'auto', py: 2.5, '& .hero-icon': { display: 'none' }, '& h1': { fontSize: '1.6rem' } },
-          }}
-        >
-          <StickerEgg>
-            <Box className="hero-icon" sx={{ color: 'var(--accent)', filter: 'drop-shadow(0 0 18px var(--accent-glow))', mb: 2.5, lineHeight: 0 }}>
-              <PixelIcon name="search" size={64} />
-            </Box>
-          </StickerEgg>
-          <Typography
-            variant="h2"
-            component="h1"
-            className="px-cursor"
+        {hasLibrary ? (
+          <Box sx={{ pt: { xs: 2, sm: 4 }, pb: { xs: 2.5, sm: 3.5 } }}>
+            <Typography sx={{ color: 'var(--text-secondary)', fontWeight: 600, fontSize: { xs: '0.95rem', sm: '1.05rem' } }}>{greeting()}</Typography>
+            <Typography variant="h2" component="h1" sx={{ mt: 0.25, mb: 2 }}>
+              What do you want to watch?
+            </Typography>
+            <QueryChips items={recentQueries.slice(0, 6)} onPick={runQuery} />
+          </Box>
+        ) : (
+          <Box
             sx={{
-              mb: 1.5,
-              maxWidth: 900,
-              background: 'linear-gradient(135deg, var(--halo-white), var(--radio-gold) 70%)',
-              WebkitBackgroundClip: 'text',
-              backgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              textShadow: '0 0 40px var(--accent-glow)',
-              '&::after': { WebkitTextFillColor: 'initial' },
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minHeight: '62vh', py: 4,
+              '@media (max-height: 500px)': { minHeight: 'auto', py: 2.5, '& .hero-mark': { display: 'none' } },
             }}
           >
-            What do you want to watch?
-          </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 520, fontSize: { xs: '1rem', sm: '1.1rem' }, fontFamily: 'var(--font-mono)', letterSpacing: '0.03em' }}>
-            Dial in... find any movie or TV show and start streaming instantly
-          </Typography>
-        </Box>
+            <Box className="hero-mark" sx={{ position: 'relative', mb: 3, '&::before': { content: '""', position: 'absolute', inset: -40, borderRadius: '50%', background: 'radial-gradient(circle, rgba(var(--accent-rgb),0.35), transparent 65%)', zIndex: -1 } }}>
+              <BrandMark size={76} />
+            </Box>
+            <Typography variant="h2" component="h1" sx={{ maxWidth: 720, mb: 1.25 }}>
+              What do you want to watch?
+            </Typography>
+            <Typography color="text.secondary" sx={{ maxWidth: 460, fontSize: { xs: '1rem', sm: '1.08rem' }, mb: 3 }}>
+              Search any movie or show above and start watching. Your progress and saved titles will appear here.
+            </Typography>
+            <QueryChips items={recentQueries.slice(0, 6)} onPick={runQuery} />
+          </Box>
+        )}
 
         {continuing.length > 0 && (
-          <Rail heading="Continue watching">
+          <Rail heading="Continue Watching">
             {continuing.slice(0, 20).map((e, i) => (
               <RailItem key={e.tmdbId}>
                 <PosterCard
@@ -150,22 +180,23 @@ export default function SearchPage() {
                   image={e.image || posterFor(imdbFor(e.tmdbId))}
                   progress={e.percent}
                   playable
-                  caption={e.type === 'tv' && e.episode ? `S${e.season ?? 1}:E${e.episode} · ${Math.round(e.percent)}%` : `${Math.round(e.percent)}% watched`}
-                  onOpen={() => navigate(continueLink(e, imdbFor(e.tmdbId)))}
+                  caption={e.type === 'tv' && e.episode ? `S${e.season ?? 1} · E${e.episode}` : `${Math.round(e.percent)}% watched`}
+                  onOpen={() => go(continueLink(e, imdbFor(e.tmdbId)))}
                 />
               </RailItem>
             ))}
           </Rail>
         )}
         {recent.length > 0 && (
-          <Rail heading="Recently opened">
+          <Rail heading="Recently Opened">
             {recent.map((t, i) => (
               <RailItem key={`${t.type}:${t.id}`}>
                 <PosterCard
                   index={i}
+                  morph
                   title={t.title}
                   image={posterFor(t.imdb)}
-                  caption={t.type === 'tv' && t.episode ? `S${t.season ?? 1}:E${t.episode}` : t.type === 'tv' ? 'Series' : 'Movie'}
+                  caption={t.type === 'tv' && t.episode ? `S${t.season ?? 1} · E${t.episode}` : t.type === 'tv' ? 'Series' : 'Movie'}
                   onOpen={() => openDetail(t)}
                 />
               </RailItem>
@@ -176,7 +207,7 @@ export default function SearchPage() {
           <Rail heading="My List">
             {myList.map((t, i) => (
               <RailItem key={`${t.type}:${t.id}`}>
-                <PosterCard index={i} title={t.title} image={posterFor(t.imdb)} caption={t.type === 'tv' ? 'Series' : 'Movie'} onOpen={() => openDetail(t)} />
+                <PosterCard index={i} morph title={t.title} image={posterFor(t.imdb)} caption={t.type === 'tv' ? 'Series' : 'Movie'} onOpen={() => openDetail(t)} />
               </RailItem>
             ))}
           </Rail>
@@ -185,62 +216,77 @@ export default function SearchPage() {
     );
   }
 
+  const failed = settled && !!error;
+  const empty = settled && !error && sortedResults.length === 0;
+
   return (
-    <Box sx={{ position: 'relative', zIndex: 1, maxWidth: 1600, mx: 'auto', px: { xs: 2, sm: 3 }, pt: { xs: 2.5, sm: 3.5 } }}>
-      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, flexWrap: 'wrap', mb: 2.5 }}>
-        <Typography variant="h5" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          {loading ? 'Searching' : 'Results'}
-          <Box component="span" sx={{ color: 'var(--radio-gold)' }}> · “{urlQuery}”</Box>
-        </Typography>
-        {!loading && sortedResults.length > 0 && (
-          <Typography variant="caption">{sortedResults.length} found</Typography>
-        )}
+    <Box sx={{ position: 'relative', zIndex: 1, maxWidth: 1600, mx: 'auto', px: { xs: 2, sm: 3 }, pt: { xs: 1.5, sm: 3 } }}>
+      {/* A thin bar while a new query runs over the old results */}
+      <Box sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1200, opacity: !fresh && sortedResults.length > 0 ? 1 : 0, transition: 'opacity 200ms ease' }}>
+        <LinearProgress aria-hidden sx={{ height: 2, borderRadius: 0, bgcolor: 'transparent' }} />
       </Box>
 
-      {!loading && sortedResults.length === 0 && (
-        <Box sx={{ textAlign: 'center', position: 'relative', py: 8, overflow: 'hidden' }}>
-          <StaticNoise />
-          <Typography variant="h6" sx={{ color: 'var(--radio-gold)', overflowWrap: 'anywhere' }}>
-            No signal found for "{urlQuery}"...
+      {!failed && !empty && (
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.25, flexWrap: 'wrap', mb: 2.5 }}>
+          <Typography variant="h4" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            {urlQuery}
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontFamily: 'var(--font-mono)' }}>
-            Tune the dial and try again
+          <Typography variant="body2" color="text.secondary" aria-live="polite">
+            {pending ? 'Searching…' : `${sortedResults.length} ${sortedResults.length === 1 ? 'title' : 'titles'}`}
           </Typography>
         </Box>
       )}
 
-      <Box sx={GRID}>
-        {sortedResults.map((result, index) => {
-          const info = streamingInfo.get(result.imdbId);
-          return (
-            <PosterCard
-              key={result.imdbId}
-              index={index}
-              title={result.title}
-              image={result.poster}
-              busy={resolvingId === result.imdbId}
-              tag={info ? <PosterTag>{info.type}</PosterTag> : undefined}
-              caption={
-                <>
-                  {result.year && <span>{result.year}</span>}
-                  <Rating info={info} />
-                </>
-              }
-              onOpen={() => handleCardClick(result)}
-            />
-          );
-        })}
-        {loading &&
-          Array.from({ length: 12 }).map((_, i) => (
-            <Card key={`skeleton-${i}`} aria-hidden>
-              <Skeleton variant="rectangular" sx={{ aspectRatio: '2/3', height: 'auto' }} />
-              <Box sx={{ p: 1.25 }}>
-                <Skeleton variant="text" width="85%" height={18} />
-                <Skeleton variant="text" width="40%" height={14} />
-              </Box>
-            </Card>
-          ))}
-      </Box>
+      {failed && (
+        <EmptyState
+          icon={<WifiSlash weight="duotone" />}
+          title="Couldn't reach the catalog"
+          body="Check your connection. The search service may also be busy for a moment."
+          actions={
+            <Button variant="contained" startIcon={<ArrowClockwise weight="bold" />} onClick={() => search(urlQuery)}>
+              Try again
+            </Button>
+          }
+        />
+      )}
+
+      {empty && (
+        <EmptyState
+          testId="no-results"
+          icon={<MagnifyingGlass weight="duotone" />}
+          title={<>No matches for “{urlQuery}”</>}
+          body="Check the spelling, or try fewer words, such as just the title."
+          actions={<QueryChips items={recentQueries.filter((q) => q.toLowerCase() !== urlQuery.toLowerCase()).slice(0, 5)} onPick={runQuery} />}
+        />
+      )}
+
+      {!failed && !empty && (
+        <Box sx={{ ...POSTER_GRID, opacity: !fresh && sortedResults.length > 0 ? 0.55 : 1, transition: 'opacity 200ms ease' }}>
+          {sortedResults.map((result, index) => {
+            const info = streamingInfo.get(result.imdbId);
+            return (
+              <PosterCard
+                key={result.imdbId}
+                index={index}
+                morph
+                title={result.title}
+                image={result.poster}
+                busy={resolvingId === result.imdbId}
+                tag={info ? <PosterTag>{info.type === 'SHOW' ? 'Series' : 'Movie'}</PosterTag> : undefined}
+                caption={
+                  <>
+                    {result.year && <span>{result.year}</span>}
+                    {result.year && info?.tomatoMeter ? <span aria-hidden>·</span> : null}
+                    <Rating info={info} />
+                  </>
+                }
+                onOpen={() => handleCardClick(result)}
+              />
+            );
+          })}
+          {pending && sortedResults.length === 0 && Array.from({ length: 12 }, (_, i) => <PosterBone key={`bone-${i}`} />)}
+        </Box>
+      )}
     </Box>
   );
 }

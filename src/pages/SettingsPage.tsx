@@ -8,17 +8,17 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import { Capacitor } from '@capacitor/core';
 import { clearWatchHistory } from '../lib/storage';
 import { clearRecent } from '../lib/library';
 import { EMBED_SERVERS } from '../lib/peachify';
-import { pxFrame } from '../lib/pixel';
+import { Trash } from '../components/icons';
+import { applyGlassTier, loadGlassSetting, resolveGlassTier, saveGlassSetting, type GlassSetting } from '../lib/glass';
 import ProfileSection from '../components/ProfileSection';
 import UpdateCheckRow from '../components/UpdateCheckRow';
 import AdBlockRow from '../components/AdBlockRow';
 import PlaybackSettings from '../components/settings/PlaybackSettings';
-import { Glyph, SettingRow, SettingsSection, type GlyphName } from '../components/settings/SettingsBits';
+import { Choice, Glyph, SettingRow, SettingsSection, type GlyphName } from '../components/settings/SettingsBits';
 import { APP_VERSION } from '../lib/update';
 import { useThemeMode } from '../components/ThemeModeProvider';
 
@@ -34,6 +34,12 @@ export default function SettingsPage() {
   const [cleared, setCleared] = useState(false);
   const [active, setActive] = useState(SECTIONS[0].id);
   const { mode, modes, setMode } = useThemeMode();
+  const [glass, setGlass] = useState<GlassSetting>(loadGlassSetting);
+  const pickGlass = (g: GlassSetting) => {
+    setGlass(g);
+    saveGlassSetting(g);
+    applyGlassTier(g);
+  };
 
   // The menu follows the section in view
   useEffect(() => {
@@ -64,26 +70,8 @@ export default function SettingsPage() {
   const aboutText = { fontSize: { xs: '0.9rem', tv: '1rem' }, mb: 1.25 };
 
   return (
-    <Box sx={{ px: { xs: 1.5, sm: 3 }, pt: { xs: 2.5, sm: 4 }, maxWidth: 1100, mx: 'auto' }}>
-      <div className="stained-glass" aria-hidden="true" />
-
-      <Typography
-        variant="h3"
-        component="h1"
-        className="px-cursor"
-        sx={{
-          mb: { xs: 2.5, md: 4 },
-          ml: '3px',
-          letterSpacing: '-0.01em',
-          textTransform: 'none',
-          fontSize: { xs: '1.9rem', sm: '2.4rem', tv: '2.8rem' },
-          background: 'linear-gradient(90deg, var(--halo-white), var(--radio-gold) 75%)',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          textShadow: 'none',
-        }}
-      >
+    <Box sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 1.5, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
+      <Typography variant="h2" component="h1" sx={{ mb: { xs: 2.5, md: 4 }, px: 0.5 }}>
         Settings
       </Typography>
 
@@ -94,15 +82,16 @@ export default function SettingsPage() {
           aria-label="Settings sections"
           sx={{
             position: { md: 'sticky' },
-            top: { md: 92 },
+            top: { md: 100 },
             display: 'flex',
             flexDirection: { xs: 'row', md: 'column' },
             gap: { xs: 0.75, md: 0.5 },
             // Phones: the four sections wrap onto two rows instead of hiding off the edge
             flexWrap: { xs: 'wrap', md: 'nowrap' },
             mb: { xs: 2.5, md: 0 },
-            p: '6px',
-            mx: { xs: '-6px', md: 0 },
+            p: { xs: 0, md: 0.75 },
+            borderRadius: '22px',
+            bgcolor: { md: 'var(--surface)' },
             scrollbarWidth: 'none',
             '&::-webkit-scrollbar': { display: 'none' },
           }}
@@ -118,24 +107,22 @@ export default function SettingsPage() {
                   flexShrink: 0,
                   justifyContent: 'flex-start',
                   gap: 1.25,
-                  height: { xs: 40, md: 46 },
-                  px: { xs: 1.5, md: 1.75 },
-                  m: '3px',
-                  fontFamily: 'var(--font-display)',
+                  height: { xs: 40, md: 48 },
+                  pl: { xs: 0.75, md: 1 },
+                  pr: { xs: 1.5, md: 1.5 },
                   fontWeight: 600,
-                  fontSize: { xs: '0.88rem', md: '0.98rem' },
+                  fontSize: { xs: '0.88rem', md: '0.95rem' },
                   letterSpacing: '-0.01em',
-                  textTransform: 'none',
                   whiteSpace: 'nowrap',
-                  color: on ? 'var(--accent)' : 'var(--text-secondary)',
-                  bgcolor: on ? 'var(--accent-dim)' : 'rgba(10, 9, 13, 0.7)',
-                  borderRadius: 'var(--r)', boxShadow: `${pxFrame(on ? 'var(--accent)' : 'var(--line)', 2)}${on ? ', inset 4px 0 0 0 var(--accent)' : ''}`,
-                  transition: 'color 0.15s ease, background-color 0.15s ease',
-                  '&:hover': { color: on ? 'var(--accent)' : 'var(--halo-white)' },
-                  '&.Mui-focusVisible': { outline: '3px solid var(--accent)', outlineOffset: '3px' },
+                  borderRadius: { xs: 999, md: '14px' },
+                  color: on ? 'var(--halo-white)' : 'var(--text-secondary)',
+                  bgcolor: on ? 'rgba(255,255,255,0.1)' : { xs: 'rgba(255,255,255,0.04)', md: 'transparent' },
+                  transition: 'color 160ms ease, background-color 160ms ease',
+                  '&:hover': { color: 'var(--halo-white)', bgcolor: 'rgba(255,255,255,0.07)' },
+                  '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
                 }}
               >
-                <Glyph name={s.glyph} size={16} />
+                <Glyph name={s.glyph} size={26} />
                 {s.label}
               </ButtonBase>
             );
@@ -145,17 +132,17 @@ export default function SettingsPage() {
         <Box sx={{ minWidth: 0 }}>
           <PlaybackSettings />
 
-          <SettingsSection id="look" glyph="look" title="Look" description="The era sets the accent, glows and background everywhere.">
+          <SettingsSection id="look" glyph="look" title="Look" description="The era sets the accent colour and the light behind every screen.">
             <SettingRow
               stacked
               label="Era"
               description={
                 <>
-                  Current era: <Box component="strong" sx={{ color: 'var(--accent)' }}>{mode.label}</Box>
+                  Now: <Box component="strong" sx={{ color: 'var(--halo-white)', fontWeight: 600 }}>{mode.label}</Box>
                 </>
               }
             >
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(auto-fill, minmax(96px, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.5, tv: 2 }, mt: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(4, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(88px, 1fr))' }, gap: { xs: 1, tv: 2 }, mt: 1.75 }}>
                 {modes.map((m) => {
                   const on = m.id === mode.id;
                   return (
@@ -166,48 +153,28 @@ export default function SettingsPage() {
                       aria-pressed={on}
                       sx={{
                         flexDirection: 'column',
-                        gap: 1,
-                        pt: 1.25,
-                        pb: 1,
-                        px: 1,
-                        m: '3px',
-                        bgcolor: on ? 'var(--accent-dim)' : 'rgba(0,0,0,0.35)',
-                        boxShadow: on ? `${pxFrame('var(--accent)')}, 0 0 18px var(--accent-glow)` : pxFrame('var(--line)'),
-                        transition: 'box-shadow 0.15s ease, background-color 0.15s ease, transform 0.08s steps(2)',
-                        '&:hover': { bgcolor: on ? 'var(--accent-dim)' : 'rgba(var(--accent-rgb), 0.1)' },
-                        '&:active': { transform: 'translateY(2px)' },
-                        '&.Mui-focusVisible': { outline: '3px solid var(--accent)', outlineOffset: '3px' },
+                        gap: 0.9,
+                        py: 1,
+                        borderRadius: '18px',
+                        transition: 'background-color 160ms ease, transform 160ms var(--ease-out)',
+                        '&:hover': { bgcolor: 'rgba(255,255,255,0.05)' },
+                        '&:active': { transform: 'scale(0.94)' },
+                        '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
                       }}
                     >
+                      {/* A lit glass orb in the era's colours */}
                       <Box
-                        component="img"
-                        src={m.icon}
-                        alt=""
-                        className="pixelated"
+                        aria-hidden
                         sx={{
-                          width: { xs: 56, tv: 72 },
-                          height: { xs: 56, tv: 72 },
-                          objectFit: 'cover',
-                          imageRendering: 'pixelated',
-                          borderRadius: 'var(--r)', boxShadow: pxFrame(on ? m.accent : 'rgba(0,0,0,0.6)', 2),
-                          filter: on ? 'none' : 'saturate(0.7) brightness(0.9)',
-                          transition: 'filter 0.15s ease',
+                          width: { xs: 50, tv: 64 },
+                          height: { xs: 50, tv: 64 },
+                          borderRadius: '50%',
+                          background: `radial-gradient(circle at 32% 26%, rgba(255,255,255,0.55), transparent 42%), radial-gradient(circle at 70% 80%, ${m.molten.c3}55, transparent 55%), linear-gradient(145deg, ${m.accent}, ${m.molten.c2} 70%, ${m.molten.c1})`,
+                          boxShadow: on ? `0 0 0 2px #0b0b10, 0 0 0 4.5px ${m.accent}, 0 8px 24px -6px ${m.accent}` : 'inset 0 0 0 1px rgba(255,255,255,0.15), 0 6px 18px -8px rgba(0,0,0,0.8)',
+                          transition: 'box-shadow 250ms var(--ease-out)',
                         }}
                       />
-                      <Typography
-                        component="span"
-                        sx={{
-                          fontFamily: 'var(--font-display)',
-                          fontWeight: 600,
-                          fontSize: '0.78rem',
-                          letterSpacing: '-0.01em',
-                          textTransform: 'none',
-                          maxWidth: '100%',
-                          color: on ? 'var(--accent)' : 'text.secondary',
-                          textAlign: 'center',
-                          lineHeight: 1.15,
-                        }}
-                      >
+                      <Typography component="span" sx={{ fontWeight: 500, fontSize: '0.78rem', maxWidth: '100%', color: on ? 'var(--halo-white)' : 'text.secondary', textAlign: 'center', lineHeight: 1.15 }}>
                         {m.label}
                       </Typography>
                     </ButtonBase>
@@ -215,6 +182,23 @@ export default function SettingsPage() {
                 })}
               </Box>
             </SettingRow>
+            <SettingRow
+              stacked
+              label="Glass"
+              description={`How see-through bars and menus are. Auto picks for this device (now ${resolveGlassTier(glass) === 'full' ? 'Full' : resolveGlassTier(glass) === 'lite' ? 'Light' : 'Solid'}). Solid is the fastest on older phones.`}
+              control={(
+                [
+                  ['auto', 'Auto'],
+                  ['full', 'Full'],
+                  ['lite', 'Light'],
+                  ['solid', 'Solid'],
+                ] as const
+              ).map(([v, label]) => (
+                <Choice key={v} on={glass === v} onClick={() => pickGlass(v)} label={`Glass ${label}`}>
+                  {label}
+                </Choice>
+              ))}
+            />
             <ProfileSection />
           </SettingsSection>
 
@@ -224,7 +208,7 @@ export default function SettingsPage() {
               label="Clear watch history"
               description={cleared ? 'Cleared. Progress and recently opened titles are gone.' : 'Delete all saved progress and recently opened titles. My List stays.'}
               control={
-                <Button variant="outlined" color="error" startIcon={<DeleteSweepIcon />} onClick={() => setConfirmOpen(true)}>
+                <Button variant="outlined" color="error" startIcon={<Trash />} onClick={() => setConfirmOpen(true)}>
                   Clear
                 </Button>
               }
@@ -255,15 +239,14 @@ export default function SettingsPage() {
       </Box>
 
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} aria-labelledby="clear-title">
-        <DialogTitle id="clear-title">Clear Watch History?</DialogTitle>
+        <DialogTitle id="clear-title">Clear watch history?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            This will permanently delete all your watch progress and history.
-            This action cannot be undone.
+            Progress and recently opened titles will be deleted from this device. My List stays. This can't be undone.
           </DialogContentText>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-          <Button onClick={() => setConfirmOpen(false)}>Cancel</Button>
+        <DialogActions>
+          <Button variant="outlined" onClick={() => setConfirmOpen(false)}>Cancel</Button>
           <Button onClick={handleClearHistory} color="error" variant="contained">
             Delete
           </Button>

@@ -8,21 +8,13 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
-import Divider from '@mui/material/Divider';
 import Tooltip from '@mui/material/Tooltip';
 import Button from '@mui/material/Button';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlay';
-import SkipNextIcon from '@mui/icons-material/SkipNext';
-import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
-import FullscreenIcon from '@mui/icons-material/Fullscreen';
-import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
-import TuneIcon from '@mui/icons-material/Tune';
-import CloseIcon from '@mui/icons-material/Close';
+import CircularProgress from '@mui/material/CircularProgress';
+import { ArrowLeft, CornersIn, CornersOut, Queue, SkipBack, SkipForward, SlidersHorizontal, X } from '../components/icons';
 import EpisodeDial from '../components/EpisodeDial';
 import EpisodeList from '../components/EpisodeList';
 import { getSeasons, type SeasonMap } from '../lib/details';
-import PixelArt from '../components/PixelArt';
 import ServerToggle from '../components/player/ServerToggle';
 import ScanBanner from '../components/player/ScanBanner';
 import ControlDock from '../components/player/ControlDock';
@@ -43,21 +35,20 @@ import { useServerScout } from '../hooks/useServerScout';
 import { getAutoScan, scanStart } from '../lib/serverScout';
 import { isTitleVideo } from '../lib/playerBridge';
 import { DEFAULT_PICTURE, qualityLabel, loadPrefs, savePrefs, stepSpeed, type PanelTab, type Picture, type PlayerPrefs, type SleepTimer } from '../lib/playerPrefs';
-import { pxFrame, pxIconButton } from '../lib/pixel';
+import { glassClear, glassIconButton } from '../lib/glass';
 import { useLatest } from '../hooks/useLatest';
 import { canFullscreen, onFullscreenRequest, setKeepAwake, setPlayerFullscreen, watchDesktopFullscreen } from '../lib/fullscreen';
 import { isDesktopApp } from '../lib/platform';
-
-const MOTIF = [
-  '....#....', '....#....', '#..###..#', '.#..#..#.', '..#####..', '....#....', '....#....', '....#....', '....#....',
-];
 
 /** Controls hide after this long without activity, while the video plays */
 const HIDE_AFTER_MS = 4500;
 /** Save progress seen through the bridge this often */
 const SAVE_EVERY_MS = 10000;
 
-const barBtn = { ...pxIconButton, width: 44, height: 44 };
+const barBtn = { ...glassIconButton, background: 'var(--glass-sheen), var(--glass-clear)', width: 44, height: 44 };
+
+/** After this long with the frame still loading, offer another server */
+const SLOW_LOAD_MS = 12000;
 
 export default function PlayerPage() {
   const { type, mediaId } = useParams<{ type: 'movie' | 'tv'; mediaId: string }>();
@@ -250,6 +241,17 @@ export default function PlayerPage() {
   );
   const { video, send } = bridge;
   const titleVideo = isTitleVideo(video) ? video : null;
+
+  // A veil over the black frame until the server's page arrives, so the
+  // wait reads as loading, not as a broken screen; slow ones offer a way out
+  const [loadedFrame, setLoadedFrame] = useState('');
+  const [slowFrame, setSlowFrame] = useState('');
+  const frameLoading = loadedFrame !== frameKey && !titleVideo && import.meta.env.MODE !== 'demo';
+  useEffect(() => {
+    if (!frameLoading) return;
+    const t = setTimeout(() => setSlowFrame(frameKey), SLOW_LOAD_MS);
+    return () => clearTimeout(t);
+  }, [frameLoading, frameKey]);
 
   // The screen stays on while the film plays
   const playing = !!titleVideo && !titleVideo.paused;
@@ -688,19 +690,19 @@ export default function PlayerPage() {
         pr: { xs: 'calc(8px + env(safe-area-inset-right, 0px))', sm: 2 },
       }}
     >
-      <IconButton ref={backBtnRef} aria-label="Back" onClick={goBack} sx={barBtn}>
-        <ArrowBackIcon />
+      <IconButton ref={backBtnRef} aria-label="Back" onClick={goBack} className="liquid" sx={barBtn}>
+        <ArrowLeft weight="bold" />
       </IconButton>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography
           component="h1"
-          sx={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: { xs: '1rem', sm: '1.15rem', tv: '1.3rem' }, lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textShadow: '0 2px 0 #000' }}
+          sx={{ fontWeight: 650, fontSize: { xs: '1rem', sm: '1.12rem', tv: '1.3rem' }, letterSpacing: '-0.015em', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textShadow: '0 1px 12px rgba(0,0,0,0.6)' }}
         >
           {title}
         </Typography>
         {type === 'tv' && (
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: { xs: '0.8rem', sm: '0.88rem' }, color: 'var(--radio-gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            S{season}:E{episode}{episodeName ? ` · ${episodeName}` : ''}
+          <Typography sx={{ fontSize: { xs: '0.8rem', sm: '0.86rem' }, fontWeight: 500, color: 'rgba(255,255,255,0.7)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textShadow: '0 1px 8px rgba(0,0,0,0.6)' }}>
+            S{season} · E{episode}{episodeName ? ` · ${episodeName}` : ''}
           </Typography>
         )}
       </Box>
@@ -708,12 +710,12 @@ export default function PlayerPage() {
         <Box sx={{ display: { xs: 'none', sm: 'flex' } }}>
           <Tooltip title="Previous episode">
             <span>
-              <IconButton aria-label="Previous episode" disabled={!hasPrev} onClick={handlePrevEpisode} sx={barBtn}><SkipPreviousIcon /></IconButton>
+              <IconButton aria-label="Previous episode" disabled={!hasPrev} onClick={handlePrevEpisode} className="liquid" sx={barBtn}><SkipBack weight="fill" /></IconButton>
             </span>
           </Tooltip>
           <Tooltip title="Next episode">
             <span>
-              <IconButton aria-label="Next episode" disabled={!hasNext} onClick={handleNextEpisode} sx={barBtn}><SkipNextIcon /></IconButton>
+              <IconButton aria-label="Next episode" disabled={!hasNext} onClick={handleNextEpisode} className="liquid" sx={barBtn}><SkipForward weight="fill" /></IconButton>
             </span>
           </Tooltip>
         </Box>
@@ -722,14 +724,14 @@ export default function PlayerPage() {
       {!bridge.available && (
         <>
           <Tooltip title="Sleep timer and more">
-            <IconButton aria-label="Player settings" onClick={(e) => setPanel({ tab: 'tools', anchor: e.currentTarget })} sx={barBtn}>
-              <TuneIcon />
+            <IconButton aria-label="Player settings" onClick={(e) => setPanel({ tab: 'tools', anchor: e.currentTarget })} className="liquid" sx={barBtn}>
+              <SlidersHorizontal />
             </IconButton>
           </Tooltip>
           {!tv && canFullscreen() && (
             <Tooltip title={fullscreen ? 'Exit full screen' : 'Full screen'}>
-              <IconButton aria-label={fullscreen ? 'Exit full screen' : 'Full screen'} onClick={toggleFullscreen} sx={barBtn}>
-                {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+              <IconButton aria-label={fullscreen ? 'Exit full screen' : 'Full screen'} onClick={toggleFullscreen} className="liquid" sx={barBtn}>
+                {fullscreen ? <CornersIn /> : <CornersOut />}
               </IconButton>
             </Tooltip>
           )}
@@ -737,8 +739,8 @@ export default function PlayerPage() {
       )}
       {type === 'tv' && (
         <Tooltip title="Episodes">
-          <IconButton aria-label="Episodes" onClick={() => setDrawerOpen(true)} sx={barBtn}>
-            <PlaylistPlayIcon />
+          <IconButton aria-label="Episodes" onClick={() => setDrawerOpen(true)} className="liquid" sx={barBtn}>
+            <Queue />
           </IconButton>
         </Tooltip>
       )}
@@ -761,7 +763,7 @@ export default function PlayerPage() {
       sx={{ position: 'fixed', inset: 0, bgcolor: '#000', display: 'flex', flexDirection: 'column', overflow: 'hidden', cursor: barsShown ? 'auto' : 'none' }}
     >
       {!overlay && (
-        <Box sx={{ flexShrink: 0, bgcolor: 'rgba(6, 5, 8, 0.96)', boxShadow: '0 3px 0 0 var(--line)', zIndex: 2 }}>
+        <Box sx={{ flexShrink: 0, bgcolor: '#0b0b10', boxShadow: '0 0.5px 0 0 rgba(255,255,255,0.12)', zIndex: 2 }}>
           {topBar}
           <ScanBanner scout={scout} serverIndex={serverIndex} underBar={false} inline hidden={!!panel} />
         </Box>
@@ -771,8 +773,8 @@ export default function PlayerPage() {
         {import.meta.env.MODE === 'demo' ? (
           <Box sx={{ height: '100%', display: 'grid', placeItems: 'center', textAlign: 'center', p: 3 }}>
             <Box>
-              <Box sx={{ fontFamily: 'var(--font-display)', fontSize: { xs: '1.6rem', md: '2.4rem' }, color: 'var(--accent)' }}>Playback disabled in demo</Box>
-              <Box sx={{ mt: 1, color: 'text.secondary', fontFamily: 'var(--font-mono)' }}>In the app, the {EMBED_SERVERS[serverIndex]?.label} player loads here.</Box>
+              <Box sx={{ fontWeight: 700, letterSpacing: '-0.03em', fontSize: { xs: '1.6rem', md: '2.4rem' } }}>Playback is off in the demo</Box>
+              <Box sx={{ mt: 1, color: 'text.secondary' }}>In the app, the {EMBED_SERVERS[serverIndex]?.label} player loads here.</Box>
             </Box>
           </Box>
         ) : (
@@ -780,6 +782,7 @@ export default function PlayerPage() {
             ref={iframeRef}
             key={frameKey}
             src={src}
+            onLoad={() => setLoadedFrame(frameKey)}
             tabIndex={0}
             style={{ width: '100%', height: '100%', border: 'none', display: 'block', background: '#000' }}
             allow="autoplay; encrypted-media; picture-in-picture; web-share; screen-wake-lock; gamepad; controller; fullscreen"
@@ -805,7 +808,7 @@ export default function PlayerPage() {
             onPointerLeave={() => setOverBars(false)}
             sx={{
               position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50,
-              background: 'linear-gradient(180deg, rgba(0,0,0,0.85), rgba(0,0,0,0.45) 60%, transparent)',
+              background: 'linear-gradient(180deg, rgba(0,0,0,0.7), rgba(0,0,0,0.3) 55%, transparent)',
               ...fade,
               transform: barsShown ? 'none' : 'translateY(-8px)',
             }}
@@ -821,7 +824,7 @@ export default function PlayerPage() {
             onPointerLeave={() => setOverBars(false)}
             sx={{
               position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 50,
-              background: 'linear-gradient(0deg, rgba(0,0,0,0.9), rgba(0,0,0,0.55) 60%, transparent)',
+              background: 'linear-gradient(0deg, rgba(0,0,0,0.75), rgba(0,0,0,0.35) 55%, transparent)',
               ...fade,
               transform: barsShown ? 'none' : 'translateY(8px)',
             }}
@@ -839,16 +842,40 @@ export default function PlayerPage() {
           </Box>
         )}
 
+        {frameLoading && (
+          <Box
+            role="status"
+            aria-live="polite"
+            sx={{ position: 'absolute', inset: 0, zIndex: 30, display: 'grid', placeItems: 'center', pointerEvents: 'none', textAlign: 'center', px: 3, bgcolor: '#000', animation: 'fade-in 300ms ease both' }}
+          >
+            <Box sx={{ display: 'grid', justifyItems: 'center', gap: 1.5 }}>
+              <CircularProgress size={34} thickness={4} sx={{ color: 'rgba(255,255,255,0.85)' }} />
+              <Box sx={{ fontWeight: 600, fontSize: '1rem', color: '#fff' }}>Loading from {EMBED_SERVERS[serverIndex]?.label ?? 'the server'}</Box>
+              {slowFrame === frameKey && (
+                <Box sx={{ display: 'grid', justifyItems: 'center', gap: 1.25, animation: 'rise-in 300ms var(--ease-out) both' }}>
+                  <Box sx={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', maxWidth: 320 }}>This server is slow right now.</Box>
+                  <Button variant="outlined" onClick={scout.tryNext} sx={{ pointerEvents: 'auto' }}>
+                    Try another server
+                  </Button>
+                </Box>
+              )}
+            </Box>
+          </Box>
+        )}
+
         {overlay && <ScanBanner scout={scout} serverIndex={serverIndex} underBar hidden={!!panel} />}
 
         {osd && (
           <Box
             key={osd.n}
             role="status"
+            className="liquid"
             sx={{
-              position: 'absolute', top: '18%', left: '50%', transform: 'translateX(-50%)', zIndex: 70, pointerEvents: 'none',
-              px: 2.5, py: 1, bgcolor: 'rgba(5,5,8,0.82)', borderRadius: 'var(--r)', boxShadow: pxFrame('var(--accent)'),
-              fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: { xs: '1.2rem', sm: '1.5rem' }, color: 'var(--halo-white)',
+              ...glassClear,
+              position: 'absolute', top: '16%', left: '50%', zIndex: 70, pointerEvents: 'none', translate: '-50% 0',
+              px: 2.5, py: 1.1, borderRadius: 999, background: 'var(--glass-sheen), rgba(20,20,26,0.55)',
+              fontWeight: 650, fontSize: { xs: '1.05rem', sm: '1.25rem' }, letterSpacing: '-0.01em', color: '#fff', fontFeatureSettings: '"tnum"',
+              animation: 'materialize 240ms var(--ease-out) both',
             }}
           >
             {osd.text}
@@ -892,20 +919,17 @@ export default function PlayerPage() {
           container={root}
           // Closing by touch shouldn't leave a focus ring on the Episodes button
           disableRestoreFocus={!tv}
-          slotProps={{ paper: { sx: { width: { xs: 320, tv: 380 }, maxWidth: '88vw' } } }}
+          slotProps={{ paper: { sx: { width: { xs: 340, tv: 400 }, maxWidth: 'calc(100vw - 20px)' } }, backdrop: { sx: { bgcolor: 'rgba(0,0,0,0.25)' } } }}
         >
-          <Box sx={{ pl: 2, pr: 1, py: 1, display: 'flex', alignItems: 'center', gap: 1.25, flexShrink: 0 }}>
-            {/* Pixel version of the Voltage era's cross-and-spark motif */}
-            <PixelArt rows={MOTIF} palette={{ '#': 'var(--accent)' }} size={22} />
-            <Typography variant="h6" sx={{ flex: 1, fontSize: { xs: '1.1rem', tv: '1.3rem' } }}>
+          <Box sx={{ pl: 2.5, pr: 1.25, pt: 1.5, pb: 0.5, display: 'flex', alignItems: 'center', gap: 1.25, flexShrink: 0 }}>
+            <Typography variant="h6" sx={{ flex: 1, fontSize: { xs: '1.25rem', tv: '1.4rem' }, fontWeight: 700, letterSpacing: '-0.02em' }}>
               Episodes
             </Typography>
-            <IconButton aria-label="Close episodes" onClick={() => setDrawerOpen(false)}>
-              <CloseIcon />
+            <IconButton aria-label="Close episodes" onClick={() => setDrawerOpen(false)} sx={{ bgcolor: 'rgba(255,255,255,0.1)', width: 36, height: 36, minWidth: 36, minHeight: 36, '& svg': { fontSize: 16 } }}>
+              <X weight="bold" />
             </IconButton>
           </Box>
-          <Divider />
-          <Box sx={{ p: 2 }}>
+          <Box sx={{ px: 2, pt: 1, pb: 1.5 }}>
             <FormControl fullWidth size="medium">
               <InputLabel>Season</InputLabel>
               <Select value={season} label="Season" onChange={(e) => handleSeasonChange(Number(e.target.value))} MenuProps={{ container: root }}>
@@ -917,22 +941,18 @@ export default function PlayerPage() {
               </Select>
             </FormControl>
           </Box>
-          <Divider />
-          {/* The radio dial when the catalog has no episode list; the list says more */}
+          {/* The stepper when the catalog has no episode list; the list says more */}
           {(!episodes || tv) && (
-            <Box sx={{ p: 3 }}>
-              <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-                Episode
-              </Typography>
+            <Box sx={{ px: 2, pt: 1, pb: 2 }}>
               <EpisodeDial episode={episode} onPrevious={handlePrevEpisode} onNext={handleNextEpisode} />
             </Box>
           )}
           {episodes && !tv && (
             <Box sx={{ display: 'flex', gap: 1, px: 2, pt: 1.5, pb: 0.5 }}>
-              <Button size="small" variant="outlined" startIcon={<SkipPreviousIcon />} aria-label="Previous episode" disabled={!hasPrev} onClick={handlePrevEpisode} sx={{ flex: 1 }}>
+              <Button size="small" color="inherit" startIcon={<SkipBack weight="fill" />} aria-label="Previous episode" disabled={!hasPrev} onClick={handlePrevEpisode} sx={{ flex: 1, bgcolor: 'rgba(255,255,255,0.08)', '&:hover': { bgcolor: 'rgba(255,255,255,0.14)' } }}>
                 Previous
               </Button>
-              <Button size="small" variant="outlined" endIcon={<SkipNextIcon />} aria-label="Next episode" disabled={!hasNext} onClick={handleNextEpisode} sx={{ flex: 1 }}>
+              <Button size="small" color="inherit" endIcon={<SkipForward weight="fill" />} aria-label="Next episode" disabled={!hasNext} onClick={handleNextEpisode} sx={{ flex: 1, bgcolor: 'rgba(255,255,255,0.08)', '&:hover': { bgcolor: 'rgba(255,255,255,0.14)' } }}>
                 Next
               </Button>
             </Box>

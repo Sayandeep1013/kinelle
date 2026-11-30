@@ -1,5 +1,7 @@
 # Kinelle — Cinematic Noir Theme Track
 
+> **Fork `modern` branch (2026-11-30):** the pixel/noir look described below is replaced there by Liquid Glass. Glass surfaces with SVG refraction, Phosphor icons, ambient era light instead of MoltenMetal, and new SVG brand/avatars. See `docs/UI.md`. Era ids, accents and `--molten-c1..c3` colours are kept and still drive the accent and ambient light. Everything below is history for the pixel branches.
+
 > Tracks the **visual/theming work** for the cinematic noir theme.
 >
 > **2026-11-28 copyright cleanup:** album covers replaced by original pixel-art tiles (`scripts/pixel-icons/build.mjs`), eras renamed to original names, artist-specific CSS tokens renamed (`--after-red`→`--noir-red`, `--dawn-gold`→`--radio-gold`, `--dawn-cream`→`--warm-cream`, `--tomorrow-white`→`--halo-white`, `--tomorrow-gold`→`--halo-gold`, `--starboy-purple`→`--synth-purple`, `WEEKND`→`PALETTE`). Old saved era ids map to new ones in `themeModes.ts` (`LEGACY_IDS`). Do not reintroduce artist names, album titles, logos, likeness or lyrics.

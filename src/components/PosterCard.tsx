@@ -1,122 +1,139 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardActionArea from '@mui/material/CardActionArea';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import CloseIcon from '@mui/icons-material/Close';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import PixelIcon from './PixelIcons';
-import { pxFrame } from '../lib/pixel';
+import BrandMark from './BrandMark';
+import { Play, X } from './icons';
+import { glassSurface } from '../lib/glass';
+import { markShared } from '../lib/transitions';
 
 interface PosterCardProps {
   title: string;
   image?: string;
   /** Small line under the title (year, episode, "2 h ago") */
   caption?: ReactNode;
-  /** Top-left tag (SHOW / MOVIE) */
+  /** Top-left tag (Show / Movie) */
   tag?: ReactNode;
   /** 0-100: a progress bar along the bottom of the picture */
   progress?: number;
   onOpen: () => void;
   onRemove?: () => void;
-  /** Position in a list, for the staggered entrance and travelling rim */
+  /** Position in a list, for the staggered entrance */
   index?: number;
   busy?: boolean;
-  /** Show a play badge on hover (resume cards) */
+  /** A play badge (resume cards) */
   playable?: boolean;
+  /** The poster flies to the detail page when opened */
+  morph?: boolean;
 }
 
-/** A title as a pixel-framed poster card; used by search results and every rail. */
-export default function PosterCard({ title, image, caption, tag, progress, onOpen, onRemove, index = 0, busy, playable }: PosterCardProps) {
-  const [broken, setBroken] = useState(false);
-  const showImage = image && !broken;
+/**
+ * A title as a poster. Content layer: no glass on the card itself, just the
+ * art with a hairline edge; the small controls on it are glass.
+ */
+export default function PosterCard({ title, image, caption, tag, progress, onOpen, onRemove, index = 0, busy, playable, morph }: PosterCardProps) {
+  const [state, setState] = useState<'loading' | 'ready' | 'broken'>('loading');
+  const art = useRef<HTMLDivElement>(null);
+  const showImage = image && state !== 'broken';
+  const open = () => {
+    if (morph) markShared(art.current);
+    onOpen();
+  };
+
   return (
     <Card
-      className="result-card"
-      style={{
-        // 0.05s apart on arrival, capped so long lists don't crawl
-        animationDelay: `${Math.min(index, 14) * 0.05}s`,
-        ['--rim-delay' as string]: `${(index % 12) * 0.45}s`,
-      }}
-      sx={{ position: 'relative', height: 'calc(100% - 6px)', display: 'flex', flexDirection: 'column', opacity: busy ? 0.7 : 1 }}
+      className="poster-card"
+      style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+      sx={{ position: 'relative', height: '100%', opacity: busy ? 0.75 : 1, transition: 'opacity 200ms ease' }}
     >
       <CardActionArea
-        onClick={onOpen}
+        onClick={open}
         onKeyDown={(e: React.KeyboardEvent) => {
           // TV remotes send Enter, which a CDP/WebView button may not turn into a click
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onOpen();
+            open();
           }
         }}
         sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' }}
       >
-        <Box className="px-dither" sx={{ position: 'relative', aspectRatio: '2/3', overflow: 'hidden', bgcolor: 'var(--void-elevated)', display: 'grid', placeItems: 'center' }}>
+        <Box
+          ref={art}
+          className={`poster-art${showImage && state === 'loading' ? ' shimmer' : ''}`}
+          sx={{
+            position: 'relative',
+            aspectRatio: '2 / 3',
+            overflow: 'hidden',
+            borderRadius: '16px',
+            bgcolor: 'rgba(255,255,255,0.05)',
+            boxShadow: '0 0 0 1px rgba(255,255,255,0.07), 0 10px 26px -16px rgba(0,0,0,0.9)',
+            display: 'grid',
+            placeItems: 'center',
+            // keeps the radius while the image scales (Safari/WebView)
+            isolation: 'isolate',
+          }}
+        >
           {showImage ? (
             <Box
               component="img"
               src={image}
-              alt={title}
+              alt=""
               loading="lazy"
-              onError={() => setBroken(true)}
-              sx={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                // Slight desaturation at rest, full colour on hover
-                filter: 'saturate(0.85)',
-                transition: 'filter 0.3s ease, transform 0.3s cubic-bezier(0.4,0,0.2,1)',
-                '.MuiCardActionArea-root:hover &, .MuiCardActionArea-root.Mui-focusVisible &': { filter: 'saturate(1.05)', transform: 'scale(1.05)' },
-              }}
+              decoding="async"
+              onLoad={() => setState('ready')}
+              onError={() => setState('broken')}
+              sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: state === 'ready' ? 1 : 0, transition: 'opacity 320ms ease' }}
             />
           ) : (
-            <Box sx={{ textAlign: 'center', px: 1.5, color: 'var(--text-secondary)' }}>
-              <PixelIcon name="mark" size={34} color="var(--accent)" />
-              <Typography sx={{ mt: 1, fontFamily: 'var(--font-display)', fontSize: '0.95rem', lineHeight: 1.15 }}>{title}</Typography>
+            <Box sx={{ textAlign: 'center', px: 1.5, color: 'var(--text-secondary)', display: 'grid', justifyItems: 'center', gap: 1 }}>
+              <BrandMark size={34} />
+              <Typography sx={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.2, color: 'var(--halo-white)' }}>{title}</Typography>
             </Box>
           )}
-          {showImage && <span className="poster-title" aria-hidden="true">{title}</span>}
+          {/* a soft top sheen, like light on a print */}
+          <Box aria-hidden sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(160deg, rgba(255,255,255,0.10), transparent 35%)' }} />
           {tag && <Box sx={{ position: 'absolute', top: 8, left: 8 }}>{tag}</Box>}
+          {(playable || progress !== undefined) && (
+            <Box aria-hidden sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', background: 'linear-gradient(0deg, rgba(0,0,0,0.75), transparent)', pointerEvents: 'none' }} />
+          )}
           {playable && (
             <Box
               aria-hidden
+              className="liquid"
               sx={{
-                position: 'absolute', top: '50%', left: '50%', width: 52, height: 52, ml: '-26px', mt: '-26px',
-                display: 'grid', placeItems: 'center', bgcolor: 'var(--button-from)', color: 'var(--on-accent)',
-                borderRadius: 'var(--r)', boxShadow: pxFrame('var(--accent-deep)'), opacity: 0, transition: 'opacity 0.2s ease',
-                '.MuiCardActionArea-root:hover &, .MuiCardActionArea-root.Mui-focusVisible &': { opacity: 1 },
-                '@media (hover: none)': { opacity: 0.9, width: 40, height: 40, ml: '-20px', mt: '-20px' },
+                ...glassSurface,
+                position: 'absolute', right: 8, bottom: progress !== undefined ? 18 : 8, width: 36, height: 36, borderRadius: '50%',
+                display: 'grid', placeItems: 'center', color: '#fff', fontSize: 16,
               }}
             >
-              <PlayArrowIcon />
+              <Play weight="fill" />
             </Box>
           )}
           {progress !== undefined && (
-            <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, bgcolor: 'rgba(0,0,0,0.6)' }}>
-              <Box sx={{ height: '100%', width: `${Math.max(3, progress)}%`, bgcolor: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)' }} />
+            <Box sx={{ position: 'absolute', left: 10, right: playable ? 52 : 10, bottom: 10, height: 4, borderRadius: 4, bgcolor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
+              <Box sx={{ height: '100%', width: `${Math.max(4, Math.min(100, progress))}%`, borderRadius: 4, bgcolor: 'var(--accent)' }} />
             </Box>
           )}
           {busy && (
-            <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', bgcolor: 'rgba(5, 5, 5, 0.6)' }}>
-              <CircularProgress size={34} sx={{ color: 'var(--radio-gold)' }} />
+            <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', bgcolor: 'rgba(0,0,0,0.45)', animation: 'fade-in 200ms ease both' }}>
+              <CircularProgress size={30} sx={{ color: '#fff' }} aria-label="Opening" />
             </Box>
           )}
         </Box>
-        <Box sx={{ px: 1.25, pt: 1, pb: 1.25, minWidth: 0 }}>
+        <Box sx={{ pt: 1.1, px: 0.25, minWidth: 0 }}>
           {/* Two lines: "El Camino: A Breaking Bad Movie" keeps the part that tells it apart */}
           <Typography
             variant="subtitle2"
             title={title}
-            sx={{ fontWeight: 600, lineHeight: 1.3, minHeight: '2.6em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}
+            sx={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}
           >
             {title}
           </Typography>
           {caption && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.25, minHeight: 20, fontSize: '0.78rem', color: 'var(--text-secondary)', letterSpacing: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.35, minHeight: 18, fontSize: '0.78rem', color: 'var(--text-secondary)', overflow: 'hidden', whiteSpace: 'nowrap', fontFeatureSettings: '"tnum"' }}>
               {caption}
             </Box>
           )}
@@ -127,24 +144,25 @@ export default function PosterCard({ title, image, caption, tag, progress, onOpe
           aria-label={`Remove ${title}`}
           onClick={onRemove}
           size="small"
-          sx={{ position: 'absolute', top: 6, right: 6, minWidth: 40, minHeight: 40, bgcolor: 'rgba(5,5,5,0.8)', color: '#fff', borderRadius: 'var(--r)', boxShadow: pxFrame('var(--line)', 2), '&:hover': { bgcolor: 'rgba(var(--accent-rgb),0.5)' } }}
+          className="liquid"
+          sx={{ ...glassSurface, position: 'absolute', top: 6, right: 6, minWidth: 34, minHeight: 34, width: 34, height: 34, color: '#fff', '& svg': { fontSize: 15 }, '&:hover': { background: 'rgba(255,69,58,0.7)' } }}
         >
-          <CloseIcon fontSize="small" />
+          <X weight="bold" />
         </IconButton>
       )}
     </Card>
   );
 }
 
-/** Small pixel tag for the top-left of a poster */
+/** Small tag for the top-left of a poster */
 export function PosterTag({ children }: { children: ReactNode }) {
   return (
     <Box
       component="span"
       sx={{
-        display: 'inline-block', px: 0.75, py: '1px', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.7rem',
-        letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--radio-gold)', bgcolor: 'rgba(5,5,5,0.85)',
-        borderRadius: 'var(--r)', boxShadow: pxFrame('var(--line)', 2),
+        display: 'inline-block', px: 0.9, py: '3px', fontWeight: 600, fontSize: '0.66rem', letterSpacing: '0.04em', textTransform: 'uppercase',
+        color: '#fff', bgcolor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', borderRadius: 999,
+        boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.25)',
       }}
     >
       {children}
