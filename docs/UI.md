@@ -32,8 +32,8 @@ Apple's Liquid Glass (iOS 26 / macOS 26), adapted to a dark streaming app on And
 
 Each glass surface is built from four parts:
 
-1. **Refraction (Chromium only).** `liquidGlass.ts` finds every `.liquid`, `.glass`, popover, dialog and drawer paper. For each size and shape it builds a displacement map in pixels: flat in the middle, and pulling the backdrop inward across a rim about a third of the short side wide, so lines bend around the edge. The filter runs a light blur, the displacement, saturate, then a small brightness lift.
-   - Bars and buttons are clear (blur about 1.2px): the bending carries the look, not frost.
+1. **Refraction (Chromium only).** `liquidGlass.ts` finds every `.liquid`, `.glass`, popover, dialog and drawer paper. For each size and shape it builds a displacement map in pixels: flat in the middle, and pulling the backdrop inward across a rim about a third of the short side wide, so lines bend around the edge. The pull stays under 0.58× the rim width so the image never folds over. The filter runs a light blur, the displacement, saturate, then a small brightness lift.
+   - Bars and buttons are clear: about 1.2px of blur on Full and none on Light (phones). The bending carries the look, not frost.
    - Menus, sheets and dialogs are frosted (blur 10px), because they carry text over anything.
    - Maps are cached by size, shape and tier, and are rebuilt only when a ResizeObserver reports a new size. Surfaces larger than about 1.4 Mpx are skipped.
 2. **Gloss.** `--glass-sheen` is a soft reflection band across the top plus light gathering at the bottom.
@@ -42,14 +42,14 @@ Each glass surface is built from four parts:
 
 **No outlines.** No strokes, hairline rings or white borders on glass or on content. The user rejected them as out of place: Apple's edge light comes from the bending.
 
-**The selected-tab droplet** (`GlassLens` in `components/Glass.tsx`, class `.lens`):
-- A separate clear glass pill over the active tab that magnifies (×1.1) and bends the icon beneath it.
-- It glides between tabs on the spring and swells briefly as it lands.
-- Bars draw their glass as a `GlassLayer` sibling *behind* their content, not on the bar itself. A surface with a backdrop filter is a backdrop root, so a lens inside it would only see the bar, not the page.
+**The selected tab** (`GlassLens` in `components/Glass.tsx`, class `.lens`):
+- A soft light capsule under the active tab's accent icon and white label. It glides between tabs on the spring and swells slightly as it lands.
+- No magnification: on the phone, a magnifying lens warped the icon.
+- Bars draw their glass as a `GlassLayer` sibling *behind* their content, so the bar's content and its capsule never sit inside a backdrop root.
 
-**Selected pills** (`pearl` in `lib/glass.ts`) are polished white beads: lit from the top-left, softly shaded at the bottom.
+**Selected pills** (`pearl` in `lib/glass.ts`) are solid white with a soft shadow.
 
-Outside Chromium (macOS and Linux desktop builds use WebKit, and Firefox), no filter is attached. The CSS fallback `blur(18px) saturate(180%)` is used, and the lens is a plain light pill so the icon under it stays sharp.
+Outside Chromium (macOS and Linux desktop builds use WebKit, and Firefox), no filter is attached. The CSS fallback `blur(18px) saturate(180%)` is used, 
 
 **Tiers** are set on `html[data-glass]` and chosen in Settings → Look → Glass:
 
@@ -121,8 +121,24 @@ Outside Chromium (macOS and Linux desktop builds use WebKit, and Firefox), no fi
 - NN/g on skeleton screens: https://www.nngroup.com/articles/skeleton-screens/
 - Phosphor icons (MIT): https://phosphoricons.com
 
+## Measured on a phone
+
+On 2026-11-30 the standalone debug APK (CI `side_by_side`) ran on an A059 (Android 17, WebView 157, 120 Hz) in landscape. The test was 12 swipes over search results, counting late frames with `dumpsys gfxinfo`:
+
+| Glass | Late frames | Median frame |
+|---|---|---|
+| Solid | 5.9% | 16 ms |
+| Light (phone default: refraction without blur) | 10.1–10.2% | 18 ms |
+| Full | 11.4–11.8% | 18 ms |
+
+With blur inside the filter, Light was 28% on the dev server, which is why phones drop it.
+
+Two more fixes came from the phone:
+- **Rim pull is capped.** It stays under 0.58× the rim width (`FOLD_SAFE`). Beyond about 0.62× the image folds over and shows a mirrored copy of the text under the bar.
+- **Selected states.** The selected tab is a plain soft capsule, because a magnifying lens warped the icon. Selected pills are solid white, because a gradient bead looked muddy grey.
+
 ## Not yet verified
 
-- On a real phone. Refraction cost over a playing video and while scrolling on mid-range Android has not been measured. If it stutters, Auto should drop phones to Solid (or Light without refraction).
+- Phone in portrait (the bottom tab bar) and over a playing video in the player.
 - Refraction in the installed Windows app (WebView2 is Chromium, so it should behave like Edge).
 - Android TV. TV resolves to Solid, and D-pad focus on the new tab bar and pills still needs to be checked on a TV.
