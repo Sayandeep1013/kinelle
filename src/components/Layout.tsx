@@ -11,9 +11,9 @@ import { useTvGridNav } from '../hooks/useTvGridNav';
 import { useSmoothNavigate } from '../hooks/useSmoothNavigate';
 
 const NAV = [
-  { to: '/', label: 'Search', Icon: MagnifyingGlass, on: 'bold' as const, match: (p: string) => p === '/' || p.startsWith('/detail') },
-  { to: '/continue', label: 'Watching', Icon: MonitorPlay, on: 'fill' as const, match: (p: string) => p.startsWith('/continue') },
-  { to: '/settings', label: 'Settings', Icon: GearSix, on: 'fill' as const, match: (p: string) => p.startsWith('/settings') },
+  { to: '/', label: 'Search', Icon: MagnifyingGlass, match: (p: string) => p === '/' || p.startsWith('/detail') },
+  { to: '/continue', label: 'Watching', Icon: MonitorPlay, match: (p: string) => p.startsWith('/continue') },
+  { to: '/settings', label: 'Settings', Icon: GearSix, match: (p: string) => p.startsWith('/settings') },
 ];
 
 /** Floating tab bar height on phones (safe area and margin come on top) */
@@ -104,8 +104,10 @@ export default function Layout() {
       <Box
         aria-hidden
         sx={{
-          position: 'fixed', top: 0, left: 0, right: 0, height: 'calc(96px + env(safe-area-inset-top, 0px))', zIndex: 1099, pointerEvents: 'none',
-          background: 'linear-gradient(180deg, rgba(6,6,9,0.55) 0%, rgba(6,6,9,0.25) 50%, transparent)',
+          position: 'fixed', top: 0, left: 0, right: 0, height: 'calc(104px + env(safe-area-inset-top, 0px))', zIndex: 1099, pointerEvents: 'none',
+          // Apple's scroll edge: content dims and fades as it passes under the bar,
+          // so nothing shows above it and text behind the glass doesn't compete
+          background: 'linear-gradient(180deg, rgba(6,6,9,0.96) 0%, rgba(6,6,9,0.82) 55%, rgba(6,6,9,0.4) 80%, transparent)',
         }}
       />
 
@@ -185,7 +187,7 @@ export default function Layout() {
                       '&:focus-visible': { outlineOffset: -2 },
                     }}
                   >
-                    <item.Icon weight={active ? item.on : 'regular'} />
+                    <item.Icon weight={active ? 'bold' : 'regular'} />
                     {item.label}
                   </Box>
                 );
@@ -245,7 +247,7 @@ export default function Layout() {
                     '&:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '-2px' },
                   }}
                 >
-                  <item.Icon weight={active ? item.on : 'regular'} />
+                  <item.Icon weight={active ? 'bold' : 'regular'} />
                   {item.label}
                 </Box>
               );

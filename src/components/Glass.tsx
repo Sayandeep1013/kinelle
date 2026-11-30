@@ -19,21 +19,19 @@ export function GlassLayer() {
 }
 
 /**
- * The selected item of a tab bar or segmented control, as in iOS 26: a clear
- * droplet of glass over the item that magnifies and bends what is under it,
- * gliding between items on a spring and swelling for a moment as it lands.
- * Refraction comes from lib/liquidGlass.ts (`.lens`); elsewhere it is a soft
- * light pill.
+ * The selected item of a tab bar or segmented control: a soft glass capsule
+ * that glides between items on a spring and swells a little as it lands.
+ * No magnification: on a real phone a lens over the icon warped it.
  */
 export function GlassLens({ index, count, inset }: { index: number; count: number; inset: number }) {
   if (index < 0) return null;
   return (
     <Box
       aria-hidden
-      className="liquid lens"
+      className="lens"
       sx={{
         position: 'absolute',
-        zIndex: 2,
+        zIndex: 0,
         pointerEvents: 'none',
         top: inset,
         bottom: inset,

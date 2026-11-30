@@ -36,8 +36,8 @@ android {
     buildTypes {
         debug {
             // A dev-server build (KINELLE_DEV_SERVER, see capacitor.config.ts)
-            // installs beside the real app instead of replacing it
-            if (System.getenv('KINELLE_DEV_SERVER')) {
+            // installs beside the real app; so does a standalone test build (KINELLE_SIDE_BY_SIDE)
+            if (System.getenv('KINELLE_DEV_SERVER') || System.getenv('KINELLE_SIDE_BY_SIDE')) {
                 applicationIdSuffix '.dev'
                 versionNameSuffix '-dev'
             }

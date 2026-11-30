@@ -43,7 +43,7 @@ export default function ProfileSection() {
                 sx={{
                   borderRadius: '50%',
                   p: '3px',
-                  boxShadow: active ? '0 0 0 2.5px var(--accent)' : '0 0 0 2.5px transparent',
+                  boxShadow: active ? '0 0 0 2px var(--accent)' : '0 0 0 2px transparent',
                   transition: 'box-shadow 250ms var(--ease-out)',
                 }}
               >

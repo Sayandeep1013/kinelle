@@ -109,10 +109,10 @@ export const POSTER_GRID = {
   rowGap: { xs: 2.5, sm: 3 },
 } as const;
 
-/** A selected pill: a polished white bead (light from the top-left, soft
- *  shade at the bottom), not a flat chip. Used by option choices and seasons. */
+/** A selected pill: clean solid white with a soft shadow, as iOS draws the
+ *  chosen segment. (A gradient "bead" looked muddy grey on a real phone.) */
 export const pearl = {
   color: '#0b0b0f',
-  background: 'radial-gradient(130% 120% at 28% -10%, #ffffff 0%, #f2f2f6 38%, #d9d9e2 100%)',
-  boxShadow: 'inset 4px 6px 10px -6px rgba(255,255,255,1), inset -4px -6px 12px -8px rgba(0,0,0,0.22), 0 6px 16px -6px rgba(0,0,0,0.55)',
+  background: '#ffffff',
+  boxShadow: '0 4px 14px -6px rgba(0,0,0,0.6)',
 } as const;

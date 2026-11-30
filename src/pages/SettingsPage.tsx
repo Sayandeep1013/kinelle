@@ -170,7 +170,7 @@ export default function SettingsPage() {
                           height: { xs: 50, tv: 64 },
                           borderRadius: '50%',
                           background: `radial-gradient(circle at 32% 26%, rgba(255,255,255,0.55), transparent 42%), radial-gradient(circle at 70% 80%, ${m.molten.c3}55, transparent 55%), linear-gradient(145deg, ${m.accent}, ${m.molten.c2} 70%, ${m.molten.c1})`,
-                          boxShadow: on ? `0 0 0 2px #0b0b10, 0 0 0 4.5px ${m.accent}, 0 8px 24px -6px ${m.accent}` : 'inset 0 0 0 1px rgba(255,255,255,0.15), 0 6px 18px -8px rgba(0,0,0,0.8)',
+                          boxShadow: on ? `0 0 0 2px #0b0b10, 0 0 0 4px ${m.accent}` : 'inset 0 0 0 1px rgba(255,255,255,0.15), 0 6px 18px -8px rgba(0,0,0,0.8)',
                           transition: 'box-shadow 250ms var(--ease-out)',
                         }}
                       />

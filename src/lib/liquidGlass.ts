@@ -138,10 +138,6 @@ interface Optics {
 
 function opticsFor(el: HTMLElement, w: number, h: number, r: number): Optics {
   const short = Math.min(w, h);
-  if (el.classList.contains('lens')) {
-    // The selected-tab droplet: clear, magnifying, a thick rim
-    return { bezel: short * 0.24, pull: short * 0.14, zoom: 1.1, blur: 0, saturate: 1.25, bright: 1.1 };
-  }
   // Menus, sheets and dialogs carry text over anything: frosted, gentler rim
   if (el.matches('.MuiPopover-paper, .MuiDialog-paper, .MuiDrawer-paper')) {
     return { bezel: 28, pull: 30, zoom: 1, blur: 10, saturate: 1.8, bright: 1.05 };
@@ -153,7 +149,9 @@ function opticsFor(el: HTMLElement, w: number, h: number, r: number): Optics {
     pull: bezel * (tier === 'full' ? 1.7 : 1.35),
     zoom: 1,
     // Apple's glass is mostly clear: the bending carries it, not frost
-    blur: tier === 'full' ? 1.2 : 1.6,
+    // Phones (lite): no blur inside the filter; on a 120 Hz phone it was the
+    // costliest part while scrolling (measured on device, see docs/UI.md)
+    blur: tier === 'full' ? 1.2 : 0,
     saturate: 1.9,
     bright: 1.08,
   };
