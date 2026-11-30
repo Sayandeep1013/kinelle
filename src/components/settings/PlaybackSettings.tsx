@@ -140,7 +140,6 @@ export default function PlaybackSettings() {
             height: { xs: 130, sm: 150 },
             overflow: 'hidden',
             borderRadius: '16px',
-            boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)',
             background:
               'radial-gradient(ellipse at 30% 30%, rgba(var(--accent-rgb), 0.35), transparent 60%), linear-gradient(160deg, #1d2833 0%, #0b0d12 55%, #251018 100%)',
           }}

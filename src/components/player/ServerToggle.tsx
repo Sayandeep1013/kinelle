@@ -137,7 +137,7 @@ function ServerToggle({ serverIndex, onSelect, attempts, scanning, onRescan, con
               onRescan();
               close();
             }}
-            sx={{ width: '100%', height: 44, fontWeight: 600, color: 'var(--on-accent)', borderRadius: 999, bgcolor: 'var(--button-from)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3)', '&:hover': { bgcolor: 'var(--accent)' }, '&:active': { transform: 'scale(0.97)' } }}
+            sx={{ width: '100%', height: 44, fontWeight: 600, color: 'var(--on-accent)', borderRadius: 999, background: 'var(--glass-sheen), var(--button-from)', boxShadow: 'inset 6px 10px 18px -14px rgba(255,255,255,0.6)', '&:hover': { background: 'var(--glass-sheen), var(--accent)' }, '&:active': { transform: 'scale(0.97)' } }}
           >
             Find a working server
           </ButtonBase>

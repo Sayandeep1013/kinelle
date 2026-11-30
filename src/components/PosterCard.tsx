@@ -69,7 +69,7 @@ export default function PosterCard({ title, image, caption, tag, progress, onOpe
             overflow: 'hidden',
             borderRadius: '16px',
             bgcolor: 'rgba(255,255,255,0.05)',
-            boxShadow: '0 0 0 1px rgba(255,255,255,0.07), 0 10px 26px -16px rgba(0,0,0,0.9)',
+            boxShadow: '0 12px 28px -16px rgba(0,0,0,0.9)',
             display: 'grid',
             placeItems: 'center',
             // keeps the radius while the image scales (Safari/WebView)
@@ -162,7 +162,6 @@ export function PosterTag({ children }: { children: ReactNode }) {
       sx={{
         display: 'inline-block', px: 0.9, py: '3px', fontWeight: 600, fontSize: '0.66rem', letterSpacing: '0.04em', textTransform: 'uppercase',
         color: '#fff', bgcolor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', borderRadius: 999,
-        boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.25)',
       }}
     >
       {children}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { isAndroidTV } from '../lib/platform';
-import { glassSurface } from '../lib/glass';
+import { GlassLayer, GlassLens } from './Glass';
 import SearchField, { TvSearchField } from './SearchField';
 import BrandMark from './BrandMark';
 import { GearSix, MagnifyingGlass, MonitorPlay } from './icons';
@@ -122,9 +122,9 @@ export default function Layout() {
         }}
       >
         <Box
-          className="liquid"
           sx={{
-            ...glassSurface,
+            position: 'relative',
+            isolation: 'isolate',
             maxWidth: 1240,
             mx: 'auto',
             display: 'flex',
@@ -136,6 +136,7 @@ export default function Layout() {
             borderRadius: 999,
           }}
         >
+          <GlassLayer />
           <Box
             component={RouterLink}
             to="/"
@@ -164,17 +165,8 @@ export default function Layout() {
               aria-label="Main"
               sx={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${NAV.length}, 1fr)`, flexShrink: 0, p: '4px', borderRadius: 999, bgcolor: 'rgba(255,255,255,0.06)' }}
             >
-              {/* The selection pill slides between tabs */}
-              {activeIndex >= 0 && (
-                <Box
-                  aria-hidden
-                  sx={{
-                    position: 'absolute', top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${NAV.length})`, borderRadius: 999,
-                    bgcolor: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)',
-                    transform: `translateX(${activeIndex * 100}%)`, transition: 'transform 420ms var(--spring)',
-                  }}
-                />
-              )}
+              {/* The selected tab is a droplet of glass that glides between tabs */}
+              <GlassLens index={activeIndex} count={NAV.length} inset={4} />
               {NAV.map((item, i) => {
                 const active = i === activeIndex;
                 return (
@@ -213,12 +205,11 @@ export default function Layout() {
           <Box aria-hidden sx={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: 'calc(110px + env(safe-area-inset-bottom, 0px))', zIndex: 999, pointerEvents: 'none', background: 'linear-gradient(0deg, rgba(6,6,9,0.6), transparent)' }} />
           <Box
             ref={bottomNavRef}
-            className="liquid"
             component="nav"
             aria-label="Main"
             sx={{
-              ...glassSurface,
               position: 'fixed',
+              isolation: 'isolate',
               zIndex: 1000,
               left: '50%',
               bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))',
@@ -233,16 +224,8 @@ export default function Layout() {
               transition: 'transform 450ms var(--spring)',
             }}
           >
-            {activeIndex >= 0 && (
-              <Box
-                aria-hidden
-                sx={{
-                  position: 'absolute', top: 5, bottom: 5, left: 5, width: `calc((100% - 10px) / ${NAV.length})`, borderRadius: 999,
-                  bgcolor: 'rgba(255,255,255,0.13)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16)',
-                  transform: `translateX(${activeIndex * 100}%)`, transition: 'transform 450ms var(--spring)',
-                }}
-              />
-            )}
+            <GlassLayer />
+            <GlassLens index={activeIndex} count={NAV.length} inset={5} />
             {NAV.map((item, i) => {
               const active = i === activeIndex;
               return (

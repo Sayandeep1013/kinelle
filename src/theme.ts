@@ -136,15 +136,15 @@ const theme = createTheme({
         sizeLarge: { minHeight: 52, padding: '0 26px', fontSize: '1.02rem' },
         // The one tinted action on a screen: accent glass
         containedPrimary: {
-          background: 'linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0) 60%), var(--button-from)',
+          background: 'var(--glass-sheen), var(--button-from)',
           color: 'var(--on-accent)',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), inset 0 0 0 1px rgba(255,255,255,0.12), 0 10px 28px -8px var(--accent-glow)',
-          '&:hover': { background: 'linear-gradient(180deg, rgba(255,255,255,0.26), rgba(255,255,255,0) 60%), var(--accent)' },
+          boxShadow: 'inset 6px 10px 18px -14px rgba(255,255,255,0.6), 0 10px 28px -8px var(--accent-glow)',
+          '&:hover': { background: 'var(--glass-sheen), var(--accent)' },
         },
         containedError: {
           background: '#FF453A',
           color: '#fff',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3)',
+          boxShadow: 'none',
           '&:hover': { background: '#ff5c52' },
         },
         // Secondary actions: untinted glass capsules

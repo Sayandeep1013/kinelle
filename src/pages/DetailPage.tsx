@@ -14,7 +14,7 @@ import { genreColour, getSeasons, getTitleDetails, initials, type SeasonMap, typ
 import { getPeachifyProgress } from '../lib/storage';
 import { lastEpisodeOf } from '../lib/continueWatching';
 import { formatTime } from '../lib/playerBridge';
-import { glassIconButton, sectionTitle } from '../lib/glass';
+import { glassIconButton, pearl, sectionTitle } from '../lib/glass';
 import { useGoBack } from '../hooks/useBackNavigation';
 import { useSmoothNavigate } from '../hooks/useSmoothNavigate';
 import { isAndroidTV } from '../lib/platform';
@@ -179,7 +179,7 @@ export default function DetailPage() {
             sx={{
               flexShrink: 0, width: { xs: 148, sm: 210, md: 240, tv: 300 }, aspectRatio: '2 / 3', overflow: 'hidden', borderRadius: { xs: '18px', md: '22px' },
               bgcolor: 'rgba(255,255,255,0.06)', viewTransitionName: 'poster',
-              boxShadow: '0 0 0 1px rgba(255,255,255,0.1), 0 30px 60px -20px rgba(0,0,0,0.9)',
+              boxShadow: '0 30px 60px -20px rgba(0,0,0,0.9)',
             }}
           >
             {poster ? (
@@ -295,9 +295,9 @@ export default function DetailPage() {
                     onClick={() => setPickSeason(n)}
                     sx={{
                       height: 38, px: 1.75, borderRadius: 999, fontWeight: 600, fontSize: '0.9rem',
-                      color: on ? '#0b0b0f' : 'var(--halo-white)', bgcolor: on ? '#fff' : 'rgba(255,255,255,0.08)',
+                      ...(on ? pearl : { color: 'var(--halo-white)', bgcolor: 'rgba(255,255,255,0.08)' }),
                       transition: 'background-color 200ms ease, color 200ms ease, transform 160ms var(--ease-out)',
-                      '&:hover': { bgcolor: on ? '#fff' : 'rgba(255,255,255,0.14)' },
+                      '&:hover': on ? {} : { bgcolor: 'rgba(255,255,255,0.14)' },
                       '&:active': { transform: 'scale(0.95)' },
                       '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
                     }}
@@ -365,7 +365,7 @@ export default function DetailPage() {
                       width: 72, height: 72, mx: 'auto', display: 'grid', placeItems: 'center', borderRadius: '50%',
                       fontWeight: 600, fontSize: '1.3rem', letterSpacing: '-0.02em', color: '#fff',
                       background: `linear-gradient(150deg, rgba(255,255,255,0.22), rgba(255,255,255,0.02)), ${tint}`,
-                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3), inset 0 0 0 1px rgba(255,255,255,0.1)',
+                      boxShadow: 'inset 6px 10px 18px -14px rgba(255,255,255,0.5)',
                     }}
                   >
                     {initials(name)}

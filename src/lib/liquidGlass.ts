@@ -41,19 +41,26 @@ export function refractionSupported(): boolean {
 
 /**
  * The displacement map for a w×h rounded rect of corner radius r, as a PNG
- * data URL. R and G hold the x and y pull (128 = none); the pull points
- * inward, strongest at the very edge, fading to nothing `bezel` px in.
+ * data URL, and the filter scale that decodes it. Each pixel says where to
+ * sample the backdrop from:
+ * - the rim (`bezel` px wide) pulls inward, strongest at the very edge, so
+ *   lines bend around the edge like Apple's lens rim;
+ * - `zoom` > 1 also magnifies the whole surface toward its centre (the
+ *   selected-tab droplet).
+ * R and G hold x and y (128 = none), normalised to the largest offset.
  */
-function buildMap(w: number, h: number, r: number, bezel: number): string {
+function buildMap(w: number, h: number, r: number, bezel: number, pull: number, zoom: number): { url: string; scale: number } {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-  const img = ctx.createImageData(w, h);
-  const d = img.data;
+  if (!ctx) return { url: '', scale: 0 };
+  const ox = new Float32Array(w * h);
+  const oy = new Float32Array(w * h);
   const bx = w / 2 - r;
   const by = h / 2 - r;
+  const mag = 1 - 1 / zoom;
+  let max = 0.001;
   for (let y = 0; y < h; y++) {
     const py = y + 0.5 - h / 2;
     const ay = Math.abs(py) - by;
@@ -79,24 +86,32 @@ function buildMap(w: number, h: number, r: number, bezel: number): string {
         ny = Math.sign(py);
       }
       const inside = -dist;
-      const i = (y * w + x) * 4;
-      let vx = 0;
-      let vy = 0;
-      if (inside >= 0 && inside < bezel) {
+      if (inside < 0) continue;
+      let vx = -px * mag;
+      let vy = -py * mag;
+      if (inside < bezel) {
         // Convex squircle rim: steep at the edge, flat inside
-        const t = inside / bezel;
-        const m = Math.pow(1 - t, 1.6);
-        vx = -nx * m;
-        vy = -ny * m;
+        const m = Math.pow(1 - inside / bezel, 1.6) * pull;
+        vx -= nx * m;
+        vy -= ny * m;
       }
-      d[i] = 128 + vx * 127;
-      d[i + 1] = 128 + vy * 127;
-      d[i + 2] = 128;
-      d[i + 3] = 255;
+      const i = y * w + x;
+      ox[i] = vx;
+      oy[i] = vy;
+      max = Math.max(max, Math.abs(vx), Math.abs(vy));
     }
   }
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let i = 0; i < w * h; i++) {
+    d[i * 4] = 128 + (ox[i] / max) * 127;
+    d[i * 4 + 1] = 128 + (oy[i] / max) * 127;
+    d[i * 4 + 2] = 128;
+    d[i * 4 + 3] = 255;
+  }
   ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL('image/png');
+  // a channel at 255 moves scale/2 px
+  return { url: canvas.toDataURL('image/png'), scale: max * 2 };
 }
 
 function ensureSvg(): SVGSVGElement {
@@ -111,15 +126,45 @@ function ensureSvg(): SVGSVGElement {
   return svg;
 }
 
-function filterFor(w: number, h: number, r: number): string {
+/** How a surface bends and how clear it is */
+interface Optics {
+  bezel: number;
+  pull: number;
+  zoom: number;
+  blur: number;
+  saturate: number;
+  bright: number;
+}
+
+function opticsFor(el: HTMLElement, w: number, h: number, r: number): Optics {
+  const short = Math.min(w, h);
+  if (el.classList.contains('lens')) {
+    // The selected-tab droplet: clear, magnifying, a thick rim
+    return { bezel: short * 0.24, pull: short * 0.14, zoom: 1.1, blur: 0, saturate: 1.25, bright: 1.1 };
+  }
+  // Menus, sheets and dialogs carry text over anything: frosted, gentler rim
+  if (el.matches('.MuiPopover-paper, .MuiDialog-paper, .MuiDrawer-paper')) {
+    return { bezel: 28, pull: 30, zoom: 1, blur: 10, saturate: 1.8, bright: 1.05 };
+  }
   // The rim is the lens: wide on big panels, a third of a small button
-  const bezel = Math.max(8, Math.min(44, Math.min(w, h) * 0.36, Math.max(r, 16)));
-  const blur = tier === 'full' ? 2.5 : 2;
-  const pull = Math.round(bezel * (tier === 'full' ? 1.5 : 1.2));
-  const key = `${w}x${h}r${Math.round(r)}b${Math.round(bezel)}${tier}`;
+  const bezel = Math.max(10, Math.min(48, short * 0.38, Math.max(r, 18)));
+  return {
+    bezel,
+    pull: bezel * (tier === 'full' ? 1.7 : 1.35),
+    zoom: 1,
+    // Apple's glass is mostly clear: the bending carries it, not frost
+    blur: tier === 'full' ? 1.2 : 1.6,
+    saturate: 1.9,
+    bright: 1.08,
+  };
+}
+
+function filterFor(w: number, h: number, r: number, o: Optics): string {
+  const key = `${w}x${h}r${Math.round(r)}b${Math.round(o.bezel)}p${Math.round(o.pull)}z${o.zoom}l${o.blur}`;
   const known = filters.get(key);
   if (known) return known;
   const id = `lg${filters.size}`;
+  const map = buildMap(w, h, r, o.bezel, o.pull, o.zoom);
   const f = document.createElementNS(SVG_NS, 'filter');
   f.setAttribute('id', id);
   f.setAttribute('x', '0');
@@ -129,12 +174,14 @@ function filterFor(w: number, h: number, r: number): string {
   f.setAttribute('filterUnits', 'userSpaceOnUse');
   f.setAttribute('primitiveUnits', 'userSpaceOnUse');
   f.setAttribute('color-interpolation-filters', 'sRGB');
+  const soft = o.blur > 0 ? `<feGaussianBlur in="SourceGraphic" stdDeviation="${o.blur}" edgeMode="duplicate" result="soft"/>` : '';
   f.innerHTML =
-    `<feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" edgeMode="duplicate" result="soft"/>` +
-    `<feImage href="${buildMap(w, h, r, bezel)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
-    // scale: a channel at 255 moves scale/2 px, so this pulls up to `pull` px
-    `<feDisplacementMap in="soft" in2="map" scale="${pull * 2}" xChannelSelector="R" yChannelSelector="G" result="bent"/>` +
-    `<feColorMatrix in="bent" type="saturate" values="1.8"/>`;
+    soft +
+    `<feImage href="${map.url}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
+    `<feDisplacementMap in="${o.blur > 0 ? 'soft' : 'SourceGraphic'}" in2="map" scale="${map.scale.toFixed(1)}" xChannelSelector="R" yChannelSelector="G" result="bent"/>` +
+    `<feColorMatrix in="bent" type="saturate" values="${o.saturate}" result="vivid"/>` +
+    // a touch brighter, as light gathers in the glass
+    `<feComponentTransfer in="vivid"><feFuncR type="linear" slope="${o.bright}"/><feFuncG type="linear" slope="${o.bright}"/><feFuncB type="linear" slope="${o.bright}"/></feComponentTransfer>`;
   ensureSvg().appendChild(f);
   filters.set(key, id);
   return id;
@@ -151,7 +198,7 @@ function apply(el: HTMLElement) {
     return;
   }
   const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
-  const value = `url(#${filterFor(w, h, r)})`;
+  const value = `url(#${filterFor(w, h, r, opticsFor(el, w, h, r))})`;
   el.style.setProperty('backdrop-filter', value);
   el.style.setProperty('-webkit-backdrop-filter', value);
 }

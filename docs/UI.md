@@ -32,12 +32,24 @@ Apple's Liquid Glass (iOS 26 / macOS 26), adapted to a dark streaming app on And
 
 Each glass surface is built from four parts:
 
-1. **Refraction (Chromium only).** `liquidGlass.ts` finds every `.liquid`, `.glass`, popover, dialog and drawer paper. For each size and shape it builds a displacement map in pixels: flat in the middle, and pulling the backdrop inward across a rim about a third of the short side wide. The map is used as `backdrop-filter: url(#lgN)` in a filter that runs blur 2.5px, then the displacement, then saturate 1.8. Maps are cached by size, radius and tier, and are rebuilt only when a ResizeObserver reports a new size. Surfaces larger than about 1.4 Mpx are skipped.
-2. **Specular rim.** `.liquid::before` and `.glass::before` draw a 1.5px gradient ring, bright at the top-left where the light hits and at the bottom-right where it bounces out, blended with `plus-lighter`.
-3. **Rim light and gloss.** `--glass-rim` is a set of inset shadows: a bright top edge, a faint lower edge, a hairline ring and inner glows. `--glass-sheen` is a 165° gloss gradient.
+1. **Refraction (Chromium only).** `liquidGlass.ts` finds every `.liquid`, `.glass`, popover, dialog and drawer paper. For each size and shape it builds a displacement map in pixels: flat in the middle, and pulling the backdrop inward across a rim about a third of the short side wide, so lines bend around the edge. The filter runs a light blur, the displacement, saturate, then a small brightness lift.
+   - Bars and buttons are clear (blur about 1.2px): the bending carries the look, not frost.
+   - Menus, sheets and dialogs are frosted (blur 10px), because they carry text over anything.
+   - Maps are cached by size, shape and tier, and are rebuilt only when a ResizeObserver reports a new size. Surfaces larger than about 1.4 Mpx are skipped.
+2. **Gloss.** `--glass-sheen` is a soft reflection band across the top plus light gathering at the bottom.
+3. **Inner light.** `--glass-rim` is soft glows inside the top-left and bottom-right edges.
 4. **Soft, deep shadow.** `--glass-shadow`.
 
-Outside Chromium (macOS and Linux desktop builds use WebKit, and Firefox), no filter is attached and the CSS fallback `blur(18px) saturate(180%)` is used.
+**No outlines.** No strokes, hairline rings or white borders on glass or on content. The user rejected them as out of place: Apple's edge light comes from the bending.
+
+**The selected-tab droplet** (`GlassLens` in `components/Glass.tsx`, class `.lens`):
+- A separate clear glass pill over the active tab that magnifies (×1.1) and bends the icon beneath it.
+- It glides between tabs on the spring and swells briefly as it lands.
+- Bars draw their glass as a `GlassLayer` sibling *behind* their content, not on the bar itself. A surface with a backdrop filter is a backdrop root, so a lens inside it would only see the bar, not the page.
+
+**Selected pills** (`pearl` in `lib/glass.ts`) are polished white beads: lit from the top-left, softly shaded at the bottom.
+
+Outside Chromium (macOS and Linux desktop builds use WebKit, and Firefox), no filter is attached. The CSS fallback `blur(18px) saturate(180%)` is used, and the lens is a plain light pill so the icon under it stays sharp.
 
 **Tiers** are set on `html[data-glass]` and chosen in Settings → Look → Glass:
 

@@ -11,6 +11,7 @@ import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Minus, Plus, UploadSimple, X } from '../icons';
+import { pearl } from '../../lib/glass';
 import { formatTime, parseTime, type BridgeVideo } from '../../lib/playerBridge';
 import { DEFAULT_PICTURE, SKIPS, SPEEDS, SUB_COLORS, SUB_COLOR_NAMES, qualityLabel, type PanelTab, type Picture, type PlayerPrefs, type SleepTimer } from '../../lib/playerPrefs';
 import { languageFromName, parseSubtitles } from '../../lib/subtitles';
@@ -77,10 +78,9 @@ function Opt({ on, onClick, children, label }: { on: boolean; onClick: () => voi
         fontSize: '0.9rem',
         fontFeatureSettings: '"tnum"',
         borderRadius: 999,
-        color: on ? '#0b0b0f' : 'var(--halo-white)',
-        bgcolor: on ? '#fff' : 'rgba(255,255,255,0.08)',
+        ...(on ? pearl : { color: 'var(--halo-white)', bgcolor: 'rgba(255,255,255,0.08)' }),
         transition: 'background-color 200ms ease, color 200ms ease, transform 160ms var(--ease-out)',
-        '&:hover': { bgcolor: on ? '#fff' : 'rgba(255,255,255,0.14)' },
+        '&:hover': on ? {} : { bgcolor: 'rgba(255,255,255,0.14)' },
         '&:active': { transform: 'scale(0.94)' },
         '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
       }}
@@ -177,7 +177,7 @@ export default function PlayerSettings(props: PlayerSettingsProps) {
             aria-hidden
             sx={{
               position: 'absolute', top: 3, bottom: 3, left: 3, width: `calc((100% - 6px) / ${tabs.length})`, borderRadius: 999,
-              bgcolor: 'rgba(255,255,255,0.22)', boxShadow: '0 3px 8px rgba(0,0,0,0.25), inset 0 0.5px 0 rgba(255,255,255,0.3)',
+              bgcolor: 'rgba(255,255,255,0.22)', boxShadow: '0 3px 8px rgba(0,0,0,0.25)',
               transform: `translateX(${tabIndex * 100}%)`, transition: 'transform 380ms var(--spring)',
             }}
           />

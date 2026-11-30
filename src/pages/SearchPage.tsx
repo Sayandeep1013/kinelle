@@ -54,7 +54,7 @@ function QueryChips({ items, onPick }: { items: string[]; onPick: (q: string) =>
           onClick={() => onPick(q)}
           sx={{
             gap: 0.75, height: 36, px: 1.5, borderRadius: 999, fontSize: '0.88rem', fontWeight: 500, color: 'var(--halo-white)',
-            bgcolor: 'rgba(255,255,255,0.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.06)',
+            bgcolor: 'rgba(255,255,255,0.08)',
             transition: 'background-color 160ms ease, transform 160ms var(--ease-out)',
             '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
             '&:active': { transform: 'scale(0.95)' },

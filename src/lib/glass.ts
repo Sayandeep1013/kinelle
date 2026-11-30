@@ -91,7 +91,6 @@ export const innerButton = {
 export const surface = {
   bgcolor: 'var(--surface)',
   borderRadius: '22px',
-  boxShadow: 'inset 0 0 0 1px var(--surface-line)',
 } as const;
 
 /** Section heading used across pages */
@@ -108,4 +107,12 @@ export const POSTER_GRID = {
   gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(156px, 1fr))', lg: 'repeat(auto-fill, minmax(172px, 1fr))' },
   columnGap: { xs: 1.75, sm: 2.25 },
   rowGap: { xs: 2.5, sm: 3 },
+} as const;
+
+/** A selected pill: a polished white bead (light from the top-left, soft
+ *  shade at the bottom), not a flat chip. Used by option choices and seasons. */
+export const pearl = {
+  color: '#0b0b0f',
+  background: 'radial-gradient(130% 120% at 28% -10%, #ffffff 0%, #f2f2f6 38%, #d9d9e2 100%)',
+  boxShadow: 'inset 4px 6px 10px -6px rgba(255,255,255,1), inset -4px -6px 12px -8px rgba(0,0,0,0.22), 0 6px 16px -6px rgba(0,0,0,0.55)',
 } as const;

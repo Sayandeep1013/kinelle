@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import { Info, Palette, Play, ShieldCheck } from '../icons';
-import { surface } from '../../lib/glass';
+import { pearl, surface } from '../../lib/glass';
 
 /** Section glyphs: white symbols on coloured tiles, as in iOS Settings */
 const GLYPHS = {
@@ -23,7 +23,7 @@ export function Glyph({ name, size = 30 }: { name: GlyphName; size?: number }) {
       aria-hidden
       sx={{
         width: size, height: size, flexShrink: 0, display: 'inline-grid', placeItems: 'center', borderRadius: `${size * 0.28}px`,
-        background: bg, color: '#fff', fontSize: size * 0.58, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3)',
+        background: bg, color: '#fff', fontSize: size * 0.58, boxShadow: 'inset 3px 5px 8px -5px rgba(255,255,255,0.45)',
       }}
     >
       <Icon weight="fill" />
@@ -114,11 +114,9 @@ export function Choice({ on, onClick, children, label }: { on: boolean; onClick:
         fontWeight: 600,
         fontSize: '0.9rem',
         fontFeatureSettings: '"tnum"',
-        color: on ? '#0b0b0f' : 'var(--halo-white)',
-        bgcolor: on ? '#fff' : 'rgba(255,255,255,0.08)',
-        boxShadow: on ? '0 4px 14px -4px rgba(0,0,0,0.5)' : 'none',
+        ...(on ? pearl : { color: 'var(--halo-white)', bgcolor: 'rgba(255,255,255,0.08)' }),
         transition: 'background-color 200ms ease, color 200ms ease, transform 160ms var(--ease-out)',
-        '&:hover': { bgcolor: on ? '#fff' : 'rgba(255,255,255,0.14)' },
+        '&:hover': on ? {} : { bgcolor: 'rgba(255,255,255,0.14)' },
         '&:active': { transform: 'scale(0.94)' },
         '&.Mui-focusVisible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
       }}
