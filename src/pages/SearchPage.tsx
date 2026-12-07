@@ -25,6 +25,12 @@ import type { SearchResult, JustWatchTitle } from '../types/api';
 /** Streaming info already fetched, kept across visits so Back shows badges at once */
 const infoCache = new Map<string, JustWatchTitle>();
 
+/** MOVIE / SHOW for a card: from the search source, else from its JustWatch match */
+function kindOf(result: SearchResult, info?: JustWatchTitle): 'MOVIE' | 'SHOW' | null {
+  if (result.mediaType) return result.mediaType === 'tv' ? 'SHOW' : 'MOVIE';
+  return info?.type ?? null;
+}
+
 function Rating({ info }: { info?: JustWatchTitle }) {
   if (!info?.tomatoMeter) return null;
   return (
@@ -101,7 +107,7 @@ export default function SearchPage() {
     shown.forEach(async (result) => {
       if (infoCache.has(result.imdbId)) return;
       try {
-        const info = await fetchStreamingInfo(result.title, result.imdbId);
+        const info = await fetchStreamingInfo(result.title, result.imdbId, { year: result.year, mediaType: result.mediaType });
         if (info) {
           infoCache.set(result.imdbId, info);
           setStreamingInfo((prev) => new Map(prev).set(result.imdbId, info));
@@ -116,10 +122,11 @@ export default function SearchPage() {
     setResolvingId(result.imdbId);
     try {
       const info = streamingInfo.get(result.imdbId);
-      // Determine media type primarily from JustWatch, else from the search source.
-      const isTv = info ? info.type === 'SHOW' : result.mediaType === 'tv';
-      // Pass both IDs so the player can pick the right one for the active server
-      const imdbId = info?.imdbId ?? result.imdbId;
+      // The kind the search source gave, else JustWatch's (only ever the same title)
+      const isTv = result.mediaType ? result.mediaType === 'tv' : info?.type === 'SHOW';
+      // Pass both IDs so the player can pick the right one for the active server;
+      // the result's own IMDb id comes first
+      const imdbId = result.imdbId || info?.imdbId || '';
       // Most players need a TMDB id; look it up if JustWatch didn't provide one.
       const tmdbId = info?.tmdbId || (await getTmdbIdFromCinemeta(imdbId, isTv ? 'tv' : 'movie'));
       const params = new URLSearchParams();
@@ -272,7 +279,7 @@ export default function SearchPage() {
                 title={result.title}
                 image={result.poster}
                 busy={resolvingId === result.imdbId}
-                tag={info ? <PosterTag>{info.type === 'SHOW' ? 'Series' : 'Movie'}</PosterTag> : undefined}
+                tag={kindOf(result, info) ? <PosterTag>{kindOf(result, info) === 'SHOW' ? 'Series' : 'Movie'}</PosterTag> : undefined}
                 caption={
                   <>
                     {result.year && <span>{result.year}</span>}

@@ -41,7 +41,13 @@ export type ScoutVerdict =
   /** Can't tell (no bridge, or the viewer is busy in the player): ask, don't move */
   | { verdict: 'unsure' };
 
-export const SCOUT_TIMEOUT_MS = 18000;
+/**
+ * With the bridge, a server that shows no <video> for this long is skipped.
+ * Not shorter: on a slow device (Android 14 emulator, low-end TV boxes)
+ * Videasy, the default server, puts its <video> on the page only after
+ * ~25-30 s, and 18 s skipped it every time.
+ */
+export const SCOUT_TIMEOUT_MS = 35000;
 /** ...and this long once a player has put a <video> on its page (checked: Videasy on a phone starts at ~22 s) */
 export const LOADING_TIMEOUT_MS = 45000;
 /** Without the bridge, ask after this long */

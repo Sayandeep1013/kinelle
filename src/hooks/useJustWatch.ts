@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { JustWatchTitle, JustWatchResponse } from '../types/api';
 import { getStreamingInfo } from '../lib/imdbotApi';
+import { pickJustWatchMatch, type MatchWanted } from '../lib/justwatchMatch';
 
 export function useJustWatch() {
   const [loading, setLoading] = useState(false);
@@ -8,7 +9,7 @@ export function useJustWatch() {
   const [currentTitle, setCurrentTitle] = useState<JustWatchTitle | null>(null);
 
   const fetchStreamingInfo = useCallback(
-    async (title: string, imdbId?: string): Promise<JustWatchTitle | null> => {
+    async (title: string, imdbId?: string, hints?: Pick<MatchWanted, 'year' | 'mediaType'>): Promise<JustWatchTitle | null> => {
       if (!title.trim()) return null;
 
       setLoading(true);
@@ -23,26 +24,12 @@ export function useJustWatch() {
           return null;
         }
 
-        let selected: JustWatchTitle | undefined;
-
-        // 1) Most reliable: match by IMDb ID (unique, never ambiguous)
-        if (imdbId) {
-          selected = data.description.find(
-            (item) => item.imdbId?.toLowerCase() === imdbId.toLowerCase()
-          );
-        }
-
-        // 2) Fallback: match by title (case-insensitive)
+        // Only the same title: never another one that happened to come first
+        const selected = pickJustWatchMatch(data.description, { title, imdbId, ...hints });
         if (!selected) {
-          const normalizedQuery = title.trim().toLowerCase();
-          selected = data.description.find(
-            (item) => item.title.trim().toLowerCase() === normalizedQuery
-          );
-        }
-
-        // 3) Last resort: first item
-        if (!selected) {
-          selected = data.description[0];
+          setError('No streaming info found');
+          setCurrentTitle(null);
+          return null;
         }
 
         setCurrentTitle(selected);

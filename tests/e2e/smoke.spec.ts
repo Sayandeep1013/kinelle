@@ -302,3 +302,49 @@ test('a resume time from the link stays with its episode; other episodes use sav
   await expect(page.locator('iframe')).toHaveAttribute('src', 'https://videasy.xyz/embed/tv/1396/1/3');
   await expect(page).not.toHaveURL(/startAt/);
 });
+
+test('each result opens its own details, even when the title lookup only finds other titles', async ({ page }) => {
+  // IMDbOT search down, so results come from Cinemeta; the per-title JustWatch
+  // lookup for "Jan Dara" lists only other titles (as the real one did)
+  await page.route('https://imdb.iamidiotareyoutoo.com/**', (route) => {
+    const url = route.request().url();
+    return route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: url.includes('/justwatch?q=Jandara')
+        ? { ok: true, description: [] }
+        : url.includes('/justwatch')
+        ? { ok: true, description: [{ id: 'tm9', type: 'SHOW', title: 'Dara-san of Reiwa', year: 2026, imdbId: 'tt39195667', tmdbId: '312507', photo_url: [poster], url: '' }] }
+        : { ok: false },
+    });
+  });
+  await page.route('https://v3-cinemeta.strem.io/**', (route) => {
+    const url = route.request().url();
+    const json = url.includes('/catalog/movie/')
+      ? { metas: [{ imdb_id: 'tt0282628', id: 'tt0282628', type: 'movie', name: 'Jan Dara', releaseInfo: '2001', poster }] }
+      : url.includes('/catalog/series/')
+        ? { metas: [{ imdb_id: 'tt1795096', id: 'tt1795096', type: 'series', name: 'Behzat Ç: An Ankara Detective Story', releaseInfo: '2010', poster }] }
+        : url.includes('/meta/movie/tt0282628')
+          ? { meta: { imdb_id: 'tt0282628', id: 'tt0282628', type: 'movie', name: 'Jan Dara', moviedb_id: 37136, poster } }
+          : url.includes('/meta/series/tt1795096')
+            ? { meta: { imdb_id: 'tt1795096', id: 'tt1795096', type: 'series', name: 'Behzat Ç: An Ankara Detective Story', moviedb_id: 33231, poster } }
+            : {};
+    return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json });
+  });
+
+  await page.goto('/?q=Jandara');
+  const janDara = page.locator('.MuiCard-root', { hasText: 'Jan Dara' });
+  const behzat = page.locator('.MuiCard-root', { hasText: 'Behzat' });
+  await expect(janDara).toContainText('Movie');
+  await expect(behzat).toContainText('Series');
+  // Give the title lookups time to come back: they must not change the cards
+  await page.waitForTimeout(800);
+  await expect(janDara).toContainText('Movie');
+
+  await janDara.locator('button').first().click();
+  await expect(page).toHaveURL(/\/detail\/movie\/37136\?.*imdb=tt0282628/);
+  await expect(page).not.toHaveURL(/312507|tt39195667/);
+
+  await page.goBack();
+  await behzat.locator('button').first().click();
+  await expect(page).toHaveURL(/\/detail\/tv\/33231\?.*imdb=tt1795096/);
+});

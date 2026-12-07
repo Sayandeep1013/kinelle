@@ -9,6 +9,7 @@ import BrandMark from './BrandMark';
 import { Play, X } from './icons';
 import { glassSurface } from '../lib/glass';
 import { markShared } from '../lib/transitions';
+import { CARD_ATTR } from '../lib/cardFocus';
 
 interface PosterCardProps {
   title: string;
@@ -46,6 +47,7 @@ export default function PosterCard({ title, image, caption, tag, progress, onOpe
   return (
     <Card
       className="poster-card"
+      {...{ [CARD_ATTR]: title }}
       style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
       sx={{ position: 'relative', height: '100%', opacity: busy ? 0.75 : 1, transition: 'opacity 200ms ease' }}
     >
@@ -142,6 +144,7 @@ export default function PosterCard({ title, image, caption, tag, progress, onOpe
       {onRemove && (
         <IconButton
           aria-label={`Remove ${title}`}
+          data-card-remove=""
           onClick={onRemove}
           size="small"
           className="liquid"

@@ -9,6 +9,7 @@ import BrandMark from './BrandMark';
 import { GearSix, MagnifyingGlass, MonitorPlay } from './icons';
 import { useTvGridNav } from '../hooks/useTvGridNav';
 import { useSmoothNavigate } from '../hooks/useSmoothNavigate';
+import { useCardFocusRestore } from '../hooks/useCardFocusRestore';
 
 const NAV = [
   { to: '/', label: 'Search', Icon: MagnifyingGlass, match: (p: string) => p === '/' || p.startsWith('/detail') },
@@ -60,6 +61,8 @@ export default function Layout() {
   const minimized = useScrollMinimize(!topNav && !isTV);
 
   useTvGridNav(isTV, containerRef, bottomNavRef);
+  // TV: Back puts the highlight on the card that was opened
+  useCardFocusRestore(isTV, location.pathname + location.search);
 
   const query = searchParams.get('q') || '';
 
