@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.1 (2026-12-08)
+
+**Player**
+- One set of controls on every server. With Viduki (Multi Embeds), vidfast's own play bar, cast button and Viduki's source picker no longer show through Kinelle's controls. Turning on "Use the player's own controls" still brings them back.
+- In phone portrait, a server's title text above the picture no longer covers the top bar.
+- The server scan waits up to 35 seconds for a video before trying the next server, so slow phones and TV boxes stop skipping Videasy.
+
+**Search and TV**
+- Every search result opens its own details. Before, a result could open a different title with a similar name (for example "Jan Dara" opened "Dara-san of Reiwa").
+- On Android TV, Back puts the highlight on the card you opened.
+
+These search, scan and TV fixes come from the original Kinelle by Raito03.
+
 ## 2.0.0: Liquid Glass (2026-11-30)
 
 The whole interface was rebuilt in the style of Apple's Liquid Glass. Searching, servers and the player work as before.
