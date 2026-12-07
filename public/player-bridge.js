@@ -339,6 +339,64 @@
   var hideNative = false;
   var hiddenEls = [];
 
+  // A page that only wraps the player (Viduki's multi-embed page, with its
+  // server picker over the frame) has no <video> of its own. Its bridge learns
+  // from below which of its frames holds the video, and hides what covers that.
+  var playerFrame = null;
+  var playerFrameSeen = 0;
+
+  function frameOf(win) {
+    var list = document.getElementsByTagName('iframe');
+    for (var i = 0; i < list.length; i++) {
+      try {
+        if (list[i].contentWindow === win) return list[i];
+      } catch (e) {
+        /* frame went away */
+      }
+    }
+    return null;
+  }
+
+  function tellParent() {
+    try {
+      window.parent.postMessage({ ns: NS, token: TOKEN, t: 'below' }, '*');
+    } catch (e) {
+      /* parent went away */
+    }
+  }
+
+  // What the app's controls stand in for: this frame's video, or the frame
+  // a video plays in below
+  function target() {
+    if (current && current.isConnected) return current;
+    if (playerFrame && playerFrame.isConnected && Date.now() - playerFrameSeen < 5000) return playerFrame;
+    return null;
+  }
+
+  // An element's painted box. Players put their controls in a wrapper of zero
+  // height whose children overflow it (Vidfast), so such a box counts as the
+  // union of its children's
+  function boxOf(el, depth) {
+    var r = el.getBoundingClientRect();
+    if ((r.width >= 1 && r.height >= 1) || depth > 3) return r;
+    var u = null;
+    for (var i = 0; i < el.children.length && i < 60; i++) {
+      var k = boxOf(el.children[i], depth + 1);
+      if (k.width < 1 || k.height < 1) continue;
+      if (!u) u = { left: k.left, top: k.top, right: k.right, bottom: k.bottom };
+      else {
+        u.left = Math.min(u.left, k.left);
+        u.top = Math.min(u.top, k.top);
+        u.right = Math.max(u.right, k.right);
+        u.bottom = Math.max(u.bottom, k.bottom);
+      }
+    }
+    if (!u) return r;
+    u.width = u.right - u.left;
+    u.height = u.bottom - u.top;
+    return u;
+  }
+
   function overlapShare(a, b) {
     var w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     var h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -349,16 +407,25 @@
   }
 
   function hideOverlays() {
-    var v = current;
-    if (!hideNative || !v || !v.isConnected) return;
-    try {
-      if (v.__kinelleControls === undefined) v.__kinelleControls = v.controls;
-      v.controls = false;
-    } catch (e) {
-      /* read-only */
+    var v = target();
+    if (current && current.isConnected) tellParent();
+    if (!hideNative || !v) return;
+    if (v === current) {
+      try {
+        if (v.__kinelleControls === undefined) v.__kinelleControls = v.controls;
+        v.controls = false;
+      } catch (e) {
+        /* read-only */
+      }
     }
     var vr = v.getBoundingClientRect();
     if (vr.width < 60 || vr.height < 40) return;
+    // A video as wide as its frame is the frame's player, letterboxed or not:
+    // the whole frame counts, so a title drawn in the band above the picture
+    // (Vidsrc, phone portrait) goes too
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    if (vr.width >= vw * 0.9) vr = { left: 0, top: 0, right: vw, bottom: vh, width: vw, height: vh };
     var node = v;
     for (var guard = 0; node && guard < 30; guard++) {
       var parent = node.parentElement;
@@ -378,11 +445,22 @@
         // or the viewer turned subtitles off
         if (!sub && !captionsOff && isCaptionLayer(c)) continue;
         if (c.getAttribute('data-kinelle-hidden') !== null) continue;
-        var r = c.getBoundingClientRect();
+        var r = boxOf(c, 0);
         if (r.width < 1 || r.height < 1) continue;
         if (overlapShare(r, vr) < 0.6) continue;
-        c.setAttribute('data-kinelle-hidden', c.style.getPropertyValue('visibility') + '|' + c.style.getPropertyPriority('visibility'));
+        // Opacity too: a child that sets visibility:visible itself would
+        // otherwise show through its hidden parent
+        c.setAttribute(
+          'data-kinelle-hidden',
+          JSON.stringify([
+            c.style.getPropertyValue('visibility'),
+            c.style.getPropertyPriority('visibility'),
+            c.style.getPropertyValue('opacity'),
+            c.style.getPropertyPriority('opacity'),
+          ]),
+        );
         c.style.setProperty('visibility', 'hidden', 'important');
+        c.style.setProperty('opacity', '0', 'important');
         hiddenEls.push(c);
       }
       node = parent;
@@ -407,9 +485,16 @@
     }
     for (var i = 0; i < hiddenEls.length; i++) {
       var c = hiddenEls[i];
-      var was = (c.getAttribute('data-kinelle-hidden') || '|').split('|');
+      var was = ['', '', '', ''];
+      try {
+        was = JSON.parse(c.getAttribute('data-kinelle-hidden')) || was;
+      } catch (e) {
+        /* attribute changed by the player */
+      }
       if (was[0]) c.style.setProperty('visibility', was[0], was[1]);
       else c.style.removeProperty('visibility');
+      if (was[2]) c.style.setProperty('opacity', was[2], was[3]);
+      else c.style.removeProperty('opacity');
       c.removeAttribute('data-kinelle-hidden');
     }
     hiddenEls = [];
@@ -856,13 +941,22 @@
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (!d || d.ns !== NS || d.token !== TOKEN) return;
+    if (d.t === 'below') {
+      // A frame of ours has the video (in it or further down): pass it up
+      var el = frameOf(e.source);
+      if (!el) return;
+      playerFrame = el;
+      playerFrameSeen = Date.now();
+      tellParent();
+      return;
+    }
     if (d.t !== 'cmd' && d.t !== 'config') return;
     // Only from above: the app, or a frame relaying for it
     if (e.source !== window.parent) return;
     relayDown(d);
     if (d.t === 'config') {
       for (var key in d.cfg) if (Object.prototype.hasOwnProperty.call(d.cfg, key)) cfg[key] = d.cfg[key];
-      if ('hideNative' in d.cfg) setHideNative(!!d.cfg.hideNative && !!best());
+      if ('hideNative' in d.cfg) setHideNative(!!d.cfg.hideNative && !!(best() || target()));
       if ('subLift' in d.cfg) subShown = '';
       // The app's quality choice, for the next time this player loads
       if ('quality' in d.cfg) {
