@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -86,21 +86,33 @@ function ReleaseRow({ release }: { release: ReleaseInfo }) {
  * Hidden when the build has no repository.
  */
 export default function UpdatesSection() {
-  const [result, setResult] = useState<CheckResult | 'checking' | null>(null);
+  const [result, setResult] = useState<CheckResult | 'checking' | null>(UPDATE_REPO ? 'checking' : null);
   const [releases, setReleases] = useState<ReleaseInfo[] | null | 'loading'>('loading');
   const { state, install, busy } = useUpdateInstall();
 
-  const refresh = useCallback(async () => {
+  const fetchAll = () => Promise.all([checkForUpdate(), listReleases()]);
+
+  const refresh = async () => {
     setResult('checking');
     setReleases((r) => (Array.isArray(r) ? r : 'loading'));
-    const [check, list] = await Promise.all([checkForUpdate(), listReleases()]);
+    const [check, list] = await fetchAll();
     setResult(check);
     setReleases(list);
-  }, []);
+  };
 
+  // Opening Settings shows where things stand straight away
   useEffect(() => {
-    if (UPDATE_REPO) refresh();
-  }, [refresh]);
+    if (!UPDATE_REPO) return;
+    let live = true;
+    Promise.all([checkForUpdate(), listReleases()]).then(([check, list]) => {
+      if (!live) return;
+      setResult(check);
+      setReleases(list);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (!UPDATE_REPO) return null;
 
