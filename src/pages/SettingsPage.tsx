@@ -16,17 +16,18 @@ import { Trash } from '../components/icons';
 import BrandMark from '../components/BrandMark';
 import { applyGlassTier, loadGlassSetting, resolveGlassTier, saveGlassSetting, type GlassSetting } from '../lib/glass';
 import ProfileSection from '../components/ProfileSection';
-import UpdateCheckRow from '../components/UpdateCheckRow';
+import UpdatesSection from '../components/settings/UpdatesSection';
 import AdBlockRow from '../components/AdBlockRow';
 import PlaybackSettings from '../components/settings/PlaybackSettings';
 import { Choice, Glyph, SettingRow, SettingsSection, type GlyphName } from '../components/settings/SettingsBits';
-import { APP_VERSION } from '../lib/update';
+import { APP_VERSION, UPDATE_REPO } from '../lib/update';
 import { useThemeMode } from '../components/ThemeModeProvider';
 
 const SECTIONS: { id: string; label: string; glyph: GlyphName }[] = [
   { id: 'playback', label: 'Playback', glyph: 'playback' },
   { id: 'look', label: 'Look', glyph: 'look' },
   { id: 'privacy', label: 'Privacy & data', glyph: 'privacy' },
+  ...(UPDATE_REPO ? [{ id: 'updates', label: 'Updates', glyph: 'updates' as const }] : []),
   { id: 'about', label: 'About', glyph: 'about' },
 ];
 
@@ -87,7 +88,7 @@ export default function SettingsPage() {
             display: 'flex',
             flexDirection: { xs: 'row', md: 'column' },
             gap: { xs: 0.75, md: 0.5 },
-            // Phones: the four sections wrap onto two rows instead of hiding off the edge
+            // Phones: the sections wrap onto two rows instead of hiding off the edge
             flexWrap: { xs: 'wrap', md: 'nowrap' },
             mb: { xs: 2.5, md: 0 },
             p: { xs: 0, md: 0.75 },
@@ -216,6 +217,8 @@ export default function SettingsPage() {
             />
           </SettingsSection>
 
+          <UpdatesSection />
+
           <SettingsSection id="about" glyph="about" title="About" description="Who made it, where everything comes from, and updates.">
             {/* Who made this edition, and the original it builds on */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75, py: 2, boxShadow: 'inset 0 -0.5px 0 0 rgba(255,255,255,0.1)' }}>
@@ -247,7 +250,7 @@ export default function SettingsPage() {
                 Search is powered by IMDbOT, with Cinemeta as backup. Available servers: {EMBED_SERVERS.map((s) => s.label).join(', ')}.
               </Typography>
             </Box>
-            <SettingRow label="Version" description={APP_VERSION} control={<UpdateCheckRow />} />
+            <SettingRow label="Version" description={APP_VERSION} />
           </SettingsSection>
         </Box>
       </Box>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.2 (2026-12-08)
+
+**Updates inside the app**
+- Settings has a new Updates section: your version, a check, the last few releases with what's new in each, and an Update button.
+- Updating no longer leaves the app. On Android, Kinelle downloads the new version with a progress bar and hands it to Android's installer. Android asks once to allow Kinelle to install apps and shows its own "Update" prompt; Kinelle then closes to finish. On Windows (and Linux/macOS), Kinelle downloads and installs the new version and opens again on it.
+- The update prompt shows the same progress.
+- From this version on, updates install this way. Getting to 2.0.2 itself still goes through the browser once, because older versions don't have the new updater.
+
 ## 2.0.1 (2026-12-08)
 
 **Player**

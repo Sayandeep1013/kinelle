@@ -1,6 +1,6 @@
 [package]
 name = "kinelle"
-version = "2.0.1"
+version = "2.0.2"
 description = "Kinelle desktop app"
 license = "MIT"
 edition = "2021"
@@ -17,6 +17,8 @@ tauri-build = { version = "=2.7.4", features = [] }
 tauri = { version = "=2.12.5", features = [] }
 tauri-plugin-opener = "=2.7.2"
 url = "2"
+tauri-plugin-process = "=2.4.0"
+tauri-plugin-updater = "=2.14.1"
 
 [profile.release]
 codegen-units = 1

@@ -6,10 +6,11 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import LinearProgress from '@mui/material/LinearProgress';
 import {
   APP_VERSION, UPDATE_REPO, checkForUpdate, isCheckDue, isSnoozed, markChecked, snooze, type UpdateInfo,
 } from '../lib/update';
-import { applyUpdate } from '../lib/applyUpdate';
+import { describeInstall, installPercent, useUpdateInstall } from '../hooks/useUpdateInstall';
 
 const RECHECK_EVERY_MS = 60 * 60 * 1000;
 
@@ -17,7 +18,7 @@ const RECHECK_EVERY_MS = 60 * 60 * 1000;
 export default function UpdatePrompt() {
   const { pathname } = useLocation();
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { state, install, busy } = useUpdateInstall();
 
   const check = useCallback(async () => {
     markChecked();
@@ -41,15 +42,13 @@ export default function UpdatePrompt() {
   if (!update || pathname.startsWith('/watch/')) return null;
 
   const later = () => {
+    if (busy) return;
     snooze(update.version);
     setUpdate(null);
-    setProblem(null);
   };
 
-  const updateNow = async () => {
-    const error = await applyUpdate(update);
-    if (error) setProblem(error);
-  };
+  const status = describeInstall(state);
+  const percent = installPercent(state);
 
   // TV remote: left and right move between the two buttons
   const moveFocus = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -72,16 +71,28 @@ export default function UpdatePrompt() {
             {update.notes}
           </DialogContentText>
         )}
-        {problem && (
-          <DialogContentText variant="body2" role="alert" sx={{ mt: 1.5, color: '#FF9F0A', wordBreak: 'break-all' }}>
-            {problem}
+        {state.step === 'working' && (
+          <LinearProgress
+            variant={percent === null ? 'indeterminate' : 'determinate'}
+            value={percent ?? 0}
+            aria-label="Update progress"
+            sx={{ mt: 2, height: 6, borderRadius: 3 }}
+          />
+        )}
+        {status && (
+          <DialogContentText
+            variant="body2"
+            role={state.step === 'failed' ? 'alert' : 'status'}
+            sx={{ mt: 1.5, color: state.step === 'failed' ? '#FF9F0A' : undefined, overflowWrap: 'anywhere' }}
+          >
+            {status}
           </DialogContentText>
         )}
       </DialogContent>
       <DialogActions onKeyDown={moveFocus}>
-        <Button variant="outlined" onClick={later}>Later</Button>
-        <Button variant="contained" onClick={updateNow} autoFocus>
-          Update now
+        <Button variant="outlined" onClick={later} disabled={busy}>Later</Button>
+        <Button variant="contained" onClick={() => install(update)} disabled={busy} autoFocus>
+          {busy ? 'Updating…' : 'Update now'}
         </Button>
       </DialogActions>
     </Dialog>

@@ -70,6 +70,7 @@ export {
   Butterfly,
   Cat,
   Alien,
+  ArrowCircleDown,
 } from '@phosphor-icons/react';
 
 type SkipProps = { seconds: number; size?: number | string } & Omit<SVGProps<SVGSVGElement>, 'ref'>;

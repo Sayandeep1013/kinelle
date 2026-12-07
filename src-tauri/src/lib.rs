@@ -23,6 +23,9 @@ fn bridge_token() -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
+        // In-app updates: signed installers listed in the latest release's latest.json
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // Built here rather than in tauri.conf.json so the guards are attached
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))

@@ -59,6 +59,15 @@ VITE_GITHUB_REPO=owner/name npm run build
 
 Without it, the app never contacts GitHub. The web build only gets a new version once the new files are deployed to wherever the site is hosted.
 
+### Installing updates inside the app (2.0.2 and later)
+
+Settings → Updates and the update prompt install the new release without leaving the app:
+
+- **Android:** `AppUpdatePlugin.downloadAndInstall` downloads the release APK into the app's cache and commits it through `PackageInstaller`. Android asks once to allow "Install unknown apps" for Kinelle and shows its own "Update this app?" prompt. On Android 12 and later the prompt can be skipped once Kinelle installed the copy being replaced (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`). The APK must be signed with the permanent key, or Android refuses it.
+- **Desktop:** the Tauri updater reads `latest.json` from the latest release (`plugins.updater` in `src-tauri/tauri.conf.json`), checks each installer's signature against the public key there, installs it (Windows: the setup .exe in passive mode) and restarts the app.
+
+The desktop installers are signed for the updater with a second permanent key, kept beside the Android key: `kinelle-updater.key` (password in `updater-credentials.txt`), in the GitHub secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Never regenerate it: installed apps only accept updates signed with it. `release.yml` uploads the `.sig` files and writes `latest.json` with `scripts/updater-manifest.mjs`. CI test builds skip the update files (`createUpdaterArtifacts: false`).
+
 ## Desktop app (Tauri)
 
 The desktop app wraps the same web build in the system web view: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux. Its code is in `src-tauri/`.

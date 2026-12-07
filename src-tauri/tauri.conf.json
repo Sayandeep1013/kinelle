@@ -47,6 +47,18 @@
       "appimage": {
         "bundleMediaFramework": true
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU1MUNDMkY5RDgyOURCQ0UKUldUTzJ5blkrY0ljVmF6ZGNlMFJxTFM3V1VCSnVPZDV4SkFNV3VYV0x4Szl1OG9JcWtBUnhxaEEK",
+      "endpoints": [
+        "https://github.com/Sayandeep1013/kinelle/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

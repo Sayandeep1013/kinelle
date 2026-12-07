@@ -59,6 +59,51 @@ export function toUpdate(release: GitHubRelease, repo: string, current: string):
   };
 }
 
+export interface ReleaseInfo extends UpdateInfo {
+  /** Publication date, ISO */
+  date: string;
+  /** Newer than the running app */
+  newer: boolean;
+  /** The version this app is */
+  installed: boolean;
+}
+
+/** Recent releases for the Updates section, newest first. Pre-releases and drafts are left out. */
+export async function listReleases(repo = UPDATE_REPO, current = APP_VERSION, count = 6): Promise<ReleaseInfo[] | null> {
+  if (!repo) return null;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=${count + 4}`, {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!res.ok) return null;
+    const list = (await res.json()) as (GitHubRelease & { published_at?: string })[];
+    if (!Array.isArray(list)) return null;
+    const out: ReleaseInfo[] = [];
+    for (const r of list) {
+      if (r.draft || r.prerelease || !r.tag_name || !parseVersion(r.tag_name)) continue;
+      // toUpdate only accepts newer ones; build the entry for any version here
+      const entry = toUpdate(r, repo, '0.0.0');
+      if (!entry) continue;
+      out.push({
+        ...entry,
+        notes: (r.body ?? '').trim().slice(0, 1200),
+        date: r.published_at ?? '',
+        newer: isNewer(r.tag_name, current),
+        installed: !isNewer(r.tag_name, current) && !isNewer(current, r.tag_name),
+      });
+      if (out.length >= count) break;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** Where an in-app update has got to */
+export type UpdateProgress =
+  | { phase: 'download'; received: number; total: number }
+  | { phase: 'install' };
+
 export type CheckResult = { status: 'update'; update: UpdateInfo } | { status: 'current' } | { status: 'failed' };
 
 export async function checkForUpdate(repo = UPDATE_REPO, current = APP_VERSION): Promise<CheckResult> {

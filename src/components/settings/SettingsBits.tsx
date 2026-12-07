@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
-import { Info, Palette, Play, ShieldCheck } from '../icons';
+import { ArrowCircleDown, Info, Palette, Play, ShieldCheck } from '../icons';
 import { pearl, surface } from '../../lib/glass';
 
 /** Section glyphs: white symbols on coloured tiles, as in iOS Settings */
@@ -10,6 +10,7 @@ const GLYPHS = {
   playback: { Icon: Play, bg: 'linear-gradient(180deg, #ff5a6e, #e0213b)' },
   look: { Icon: Palette, bg: 'linear-gradient(180deg, #d27bff, #9b3de0)' },
   privacy: { Icon: ShieldCheck, bg: 'linear-gradient(180deg, #4aa8ff, #0a6ce0)' },
+  updates: { Icon: ArrowCircleDown, bg: 'linear-gradient(180deg, #4cd964, #1fa83f)' },
   about: { Icon: Info, bg: 'linear-gradient(180deg, #9b9ba3, #636369)' },
 } as const;
 

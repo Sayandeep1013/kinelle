@@ -24,7 +24,8 @@ import { stallVerdict } from '../../src/lib/guard';
 import { migrateStorage } from '../../src/lib/migrateStorage';
 import { ESCAPE_WINDOW_MS, shouldReturnToPlayer } from '../../src/lib/tvFocus';
 import { voiceErrorMessage } from '../../src/lib/voice';
-import { checkForUpdate, isCheckDue, isNewer, isSnoozed, markChecked, snooze, toUpdate } from '../../src/lib/update';
+import { checkForUpdate, isCheckDue, isNewer, isSnoozed, listReleases, markChecked, snooze, toUpdate } from '../../src/lib/update';
+import { describeInstall, installPercent } from '../../src/hooks/useUpdateInstall';
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -202,6 +203,35 @@ describe('update check', () => {
     expect(await checkForUpdate('me/app', '1.0.0')).toEqual({ status: 'failed' });
     fetch.mockRejectedValue(new Error('offline'));
     expect(await checkForUpdate('me/app', '1.0.0')).toEqual({ status: 'failed' });
+  });
+
+  it('lists recent releases newest first, marking the installed and newer ones', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [
+        release({ tag_name: 'v1.3.0', body: '**Faster**', published_at: '2026-12-08T10:00:00Z' }),
+        release({ tag_name: 'v1.3.0-beta', prerelease: true }),
+        release({ tag_name: 'v1.2.0', published_at: '2026-12-01T10:00:00Z' }),
+        release({ tag_name: 'v1.1.0', draft: true }),
+        release({ tag_name: 'v1.0.0' }),
+      ],
+    }));
+    const list = await listReleases('me/app', '1.2.0', 2);
+    expect(list?.map((r) => [r.version, r.newer, r.installed])).toEqual([['1.3.0', true, false], ['1.2.0', false, true]]);
+    expect(list?.[0]).toMatchObject({ notes: '**Faster**', date: '2026-12-08T10:00:00Z' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+    expect(await listReleases('me/app', '1.2.0')).toBeNull();
+    expect(await listReleases('', '1.2.0')).toBeNull();
+  });
+
+  it('describes an in-app update as it goes', () => {
+    const working = (received: number, total: number) => ({ step: 'working' as const, progress: { phase: 'download' as const, received, total } });
+    expect(describeInstall(working(5 * 1048576, 20 * 1048576))).toBe('Downloading 5.0 of 20 MB');
+    expect(installPercent(working(5, 20))).toBe(25);
+    expect(installPercent(working(5, 0))).toBeNull();
+    expect(installPercent({ step: 'working', progress: { phase: 'install' } })).toBe(100);
+    expect(describeInstall({ step: 'failed', message: 'nope' })).toBe('nope');
+    expect(describeInstall({ step: 'idle' })).toBe('');
   });
 
   it('"Later" lasts a day for that version only, and checks are daily', () => {

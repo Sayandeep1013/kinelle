@@ -133,7 +133,8 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb
       - run: npm ci
       - run: npm run test:desktop
-      - run: npx tauri build --debug --bundles ${{ runner.os == 'Windows' && 'nsis' || runner.os == 'macOS' && 'app' || 'deb' }}
+      # No updater key in CI test builds: skip the signed update files
+      - run: npx tauri build --debug --bundles ${{ runner.os == 'Windows' && 'nsis' || runner.os == 'macOS' && 'app' || 'deb' }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: App starts and stays up (Linux)
         if: runner.os == 'Linux'
         run: |
